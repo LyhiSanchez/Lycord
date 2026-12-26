@@ -29,19 +29,38 @@ internal object AppCrashReporter {
     private val storageLock = Any()
     private val handlingCrash = AtomicBoolean(false)
 
-    fun isUnexpectedExit(reason: Int, status: Int = 0): Boolean = when (reason) {
-        ApplicationExitInfo.REASON_CRASH,
-        ApplicationExitInfo.REASON_CRASH_NATIVE,
-        ApplicationExitInfo.REASON_ANR -> true
-        // Linux fatal signals: ILL, TRAP, ABRT, BUS, FPE, SEGV, SYS.
-        // SIGKILL/SIGTERM and OS resource reclamation are not crash notices.
-        ApplicationExitInfo.REASON_SIGNALED -> status in setOf(4, 5, 6, 7, 8, 11, 31)
-        else -> false
+    fun isBenignExitDescription(description: String?): Boolean {
+        val text = description?.trim()?.lowercase() ?: return false
+        if (text.isEmpty()) return false
+        return text.contains("swipeupclean") ||
+            text.contains("swipe_up_clean") ||
+            text.contains("remove task") ||
+            text.contains("recents") ||
+            text.contains("user requested")
     }
 
-    fun shouldShowSavedReport(report: JSONObject): Boolean =
-        !report.has("reason_code") ||
-            isUnexpectedExit(report.optInt("reason_code"), report.optInt("status"))
+    fun isUnexpectedExit(reason: Int, status: Int = 0, description: String? = null): Boolean {
+        if (isBenignExitDescription(description)) return false
+        return when (reason) {
+            ApplicationExitInfo.REASON_CRASH,
+            ApplicationExitInfo.REASON_CRASH_NATIVE,
+            ApplicationExitInfo.REASON_ANR -> true
+            // Linux fatal signals: ILL, TRAP, ABRT, BUS, FPE, SEGV, SYS.
+            // SIGKILL/SIGTERM and OS resource reclamation are not crash notices.
+            ApplicationExitInfo.REASON_SIGNALED -> status in setOf(4, 5, 6, 7, 8, 11, 31)
+            else -> false
+        }
+    }
+
+    fun shouldShowSavedReport(report: JSONObject): Boolean {
+        if (isBenignExitDescription(report.optString("description"))) return false
+        return !report.has("reason_code") ||
+            isUnexpectedExit(
+                report.optInt("reason_code"),
+                report.optInt("status"),
+                report.optString("description"),
+            )
+    }
 
     fun shouldKeepSavedReport(savedAt: Long, exitAt: Long, currentStart: Long): Boolean =
         savedAt >= currentStart || savedAt > exitAt + 5000L

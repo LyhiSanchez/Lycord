@@ -87,56 +87,6 @@ class AboutPage extends StatelessWidget {
                   name: 'sachinsenal0x64',
                   description: context.l10n.aboutSachinsenalDesc,
                   githubUsername: 'sachinsenal0x64',
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.swap_horiz_rounded,
-                  title: 'UniTune',
-                  subtitle: context.l10n.aboutUnituneDesc,
-                  onTap: () => _launchUrl(
-                    context,
-                    'https://github.com/FlazeIGuess/unitune-api',
-                  ),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.library_music_outlined,
-                  title: 'MusicBrainz',
-                  subtitle: context.l10n.aboutMusicBrainzDesc,
-                  onTap: () => _launchUrl(context, 'https://musicbrainz.org'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.radio_outlined,
-                  title: 'Radio Browser',
-                  subtitle: context.l10n.aboutRadioBrowserDesc,
-                  onTap: () =>
-                      _launchUrl(context, 'https://www.radio-browser.info/'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.hub_outlined,
-                  title: 'Squigly',
-                  subtitle: context.l10n.aboutSquiglyDesc,
-                  onTap: () => _launchUrl(context, 'https://squigly.link'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.lyrics_outlined,
-                  title: 'Zarz-LRC',
-                  subtitle: context.l10n.lyricsProviderZarzLrcDesc,
-                  onTap: () => _launchUrl(
-                    context,
-                    'https://api.zarz.moe/apple-music/docs',
-                  ),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.lyrics_outlined,
-                  title: 'Paxsenix',
-                  subtitle: context.l10n.aboutPaxsenixSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, 'https://lyrics.paxsenix.org'),
                   showDivider: false,
                 ),
               ],
@@ -154,59 +104,11 @@ class AboutPage extends StatelessWidget {
                   showDivider: true,
                 ),
                 _AboutSettingsItem(
-                  icon: Icons.lyrics_outlined,
-                  title: context.l10n.aboutLyricsWebsite,
-                  subtitle: 'lyrics.zarz.moe',
-                  onTap: () => _launchUrl(context, 'https://lyrics.zarz.moe'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.monitor_heart_outlined,
-                  title: context.l10n.aboutServiceStatus,
-                  subtitle: 'status.zarz.moe',
-                  onTap: () => _launchUrl(context, 'https://status.zarz.moe'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
                   icon: Icons.bug_report_outlined,
                   title: context.l10n.aboutReportIssue,
                   subtitle: context.l10n.aboutReportIssueSubtitle,
                   onTap: () =>
                       _launchUrl(context, '${AppInfo.githubUrl}/issues/new'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.lightbulb_outline,
-                  title: context.l10n.aboutFeatureRequest,
-                  subtitle: context.l10n.aboutFeatureRequestSubtitle,
-                  onTap: () => _launchUrl(
-                    context,
-                    '${AppInfo.githubUrl}/issues/new'
-                    '?template=feature_request.yml',
-                  ),
-                  showDivider: false,
-                ),
-              ],
-            ),
-
-            ...settingsSectionSlivers(
-              title: context.l10n.aboutSocial,
-              connected: true,
-              children: [
-                _AboutSettingsItem(
-                  icon: Icons.telegram,
-                  title: context.l10n.aboutTelegramChannel,
-                  subtitle: context.l10n.aboutTelegramChannelSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, 'https://t.me/mornyeupdates'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.forum_outlined,
-                  title: context.l10n.aboutTelegramChat,
-                  subtitle: context.l10n.aboutTelegramChatSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, 'https://t.me/mornyecommunity'),
                   showDivider: false,
                 ),
               ],

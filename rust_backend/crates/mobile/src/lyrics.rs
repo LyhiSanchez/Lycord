@@ -50,68 +50,56 @@ impl ExtensionManager {
 
     pub fn get_lyrics_lrc(
         &self,
-        request: LyricsRequest,
-        lease: Option<Arc<RequestLease>>,
+        _request: LyricsRequest,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_lyrics_lrc(&request.into(), &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Ok(String::new())
     }
 
     pub fn get_lyrics_lrc_with_source(
         &self,
-        request: LyricsRequest,
-        lease: Option<Arc<RequestLease>>,
+        _request: LyricsRequest,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_lyrics_lrc_with_source(&request.into(), &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Ok(r#"{"lyrics":"","source":"offline","instrumental":false}"#.into())
     }
 
-    /// One enabled provider's lyrics, for choosing between providers.
+    /// Disabled in offline local-only mode.
     pub fn get_lyrics_from_provider(
         &self,
-        provider: String,
-        request: LyricsRequest,
-        lease: Option<Arc<RequestLease>>,
+        _provider: String,
+        _request: LyricsRequest,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_lyrics_from_provider(&provider, &request.into(), &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Ok(r#"{"lyrics":"","source":"offline","instrumental":false}"#.into())
     }
 
     pub fn get_enabled_lyrics_providers_json(&self) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_enabled_lyrics_providers_json()
-            .map_err(ExtensionManagerError::Operation)
+        Ok("[]".into())
     }
 
     pub fn fetch_and_save_lyrics(
         &self,
-        request: LyricsRequest,
-        output_path: String,
-        lease: Option<Arc<RequestLease>>,
+        _request: LyricsRequest,
+        _output_path: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<(), ExtensionManagerError> {
-        self.inner
-            .fetch_and_save_lyrics(&request.into(), &output_path, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: online lyrics fetching is disabled".into(),
+        ))
     }
 
     pub fn set_lyrics_providers_json(
         &self,
-        providers_json: String,
+        _providers_json: String,
     ) -> Result<(), ExtensionManagerError> {
-        self.inner
-            .set_lyrics_providers_json(&providers_json)
-            .map_err(ExtensionManagerError::Operation)
+        Ok(())
     }
 
     pub fn set_lyrics_fetch_options_json(
         &self,
-        options_json: String,
+        _options_json: String,
     ) -> Result<(), ExtensionManagerError> {
-        self.inner
-            .set_lyrics_fetch_options_json(&options_json)
-            .map_err(ExtensionManagerError::Operation)
+        Ok(())
     }
 }

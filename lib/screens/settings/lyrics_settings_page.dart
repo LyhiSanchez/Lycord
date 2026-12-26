@@ -11,7 +11,6 @@ import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
-import 'package:mornye/screens/settings/lyrics_ai_translation_page.dart';
 import 'package:mornye/screens/settings/lyrics_provider_priority_page.dart';
 import 'package:mornye/services/lyrics_ai_client.dart';
 import 'package:mornye/widgets/settings_choice_item.dart';
@@ -27,7 +26,6 @@ import 'package:mornye/utils/lyrics_provider_names.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/lyrics_options_button.dart';
 import 'package:mornye/widgets/lyrics_size_setting.dart';
 import 'package:mornye/widgets/settings_category_row.dart';
 import 'package:mornye/widgets/settings_previews_lyrics.dart';
@@ -166,6 +164,7 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
           // Lyrics blur only where the player draws it.
           if (context.isMornye && ref.watch(mornyeLiquidGlassProvider))
             const LyricsBlurSetting(),
+          const LyricsGlowSetting(),
           _timingRow(),
           _keepScreenOnRow(),
           if (android || ios) ...[
@@ -184,23 +183,10 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
           _romanizeRow(),
           _romanizedMainLineRow(),
         ],
-        _aiTranslationRow(),
-        _embedLyricsRow(),
-        if (savesLyrics) ...[
-          _lyricsModeRow(),
-          _providersRow(),
-          _bestTimingRow(),
-        ],
       ],
     ),
 
     ..._outputSlivers(),
-
-    if (savesLyrics)
-      ...settingsSectionSlivers(
-        title: context.l10n.sectionLyricsProviderOptions,
-        children: _providerOptionRows(),
-      ),
   ];
 
   /// The outputs that keep their own lyrics timing, newest first.
@@ -267,7 +253,6 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
         child: SettingsGroup(
           connected: true,
           children: [
-            // Another app playing has its own lyrics view.
             if (settings.usesBuiltInPlayer) ...[
               part(
                 LyricsSettingsSection.view,
@@ -281,30 +266,6 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
                   l10n.lyricsSettingsLineHint,
                 ),
             ],
-            SettingsCategoryRow(
-              key: const ValueKey('lyrics-ai-translation'),
-              icon: Icons.auto_awesome_outlined,
-              title: l10n.lyricsAiTranslation,
-              description: aiReady
-                  ? lyricsAiProviderName(l10n, aiProvider)
-                  : l10n.lyricsAiTranslationOff,
-              onTap: () => pushPage<void>(
-                context,
-                (_) => const LyricsAiTranslationPage(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: SettingsGroup(
-          connected: true,
-          children: [
-            part(
-              LyricsSettingsSection.downloads,
-              Icons.download_outlined,
-              l10n.lyricsSettingsDownloadsHint,
-            ),
           ],
         ),
       ),
@@ -331,6 +292,7 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
               ),
             ),
             _phoneTextSizeRow(),
+            const LyricsGlowSetting(),
             _keepScreenOnRow(),
           ],
         ),
@@ -631,17 +593,6 @@ class _LyricsSettingsPageState extends ConsumerState<LyricsSettingsPage> {
     ),
     value: settings.lyricsRomanizedMainLine,
     onChanged: notifier.setLyricsRomanizedMainLine,
-  );
-
-  Widget _aiTranslationRow() => SettingsItem(
-    key: const ValueKey('lyrics-ai-translation'),
-    icon: Icons.auto_awesome_outlined,
-    title: context.l10n.lyricsAiTranslation,
-    subtitle: aiReady
-        ? lyricsAiProviderName(context.l10n, aiProvider)
-        : context.l10n.lyricsAiTranslationOff,
-    onTap: () =>
-        pushPage<void>(context, (_) => const LyricsAiTranslationPage()),
   );
 
   Widget _embedLyricsRow() {

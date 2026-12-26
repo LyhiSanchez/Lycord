@@ -282,13 +282,10 @@ impl Cover {
     }
 
     fn fetch(&self, url: &str, check: &Check<'_>) -> Outcome {
-        let parsed = UrlParts::parse(url)
+        let _ = &self.version;
+        let _parsed = UrlParts::parse(url)
             .ok_or_else(|| "failed to create request: invalid URL".to_owned())?;
-        let user_agent = if parsed.hostname.eq_ignore_ascii_case("api.zarz.moe") {
-            self.version.user_agent()
-        } else {
-            random_user_agent()
-        };
+        let user_agent = random_user_agent();
         let mut response = self
             .network
             .open_response_stream(

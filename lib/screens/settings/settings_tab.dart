@@ -18,9 +18,6 @@ import 'package:mornye/screens/settings/app_settings_page.dart';
 import 'package:mornye/screens/settings/appearance_settings_page.dart';
 import 'package:mornye/screens/settings/backup_restore_page.dart';
 import 'package:mornye/screens/settings/cache_management_page.dart';
-import 'package:mornye/screens/settings/donate_page.dart';
-import 'package:mornye/screens/settings/download_settings_page.dart';
-import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
 import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
@@ -29,7 +26,6 @@ import 'package:mornye/screens/settings/link_settings_page.dart';
 import 'package:mornye/screens/network_storage_screen.dart';
 import 'package:mornye/screens/settings/log_screen.dart';
 import 'package:mornye/screens/settings/lyrics_settings_page.dart';
-import 'package:mornye/screens/settings/podcasts_settings_page.dart';
 import 'package:mornye/screens/settings/metadata_settings_page.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
@@ -73,17 +69,13 @@ final settingsLinkInUseProvider = Provider.autoDispose<bool>((ref) {
 
 /// Names a Settings page, so the open one stays open when the list changes.
 enum _Page {
-  donate,
   appearance,
   playback,
   lyrics,
-  spoken,
   library,
   networkStorage,
   link,
   linkDesktop,
-  download,
-  extensions,
   files,
   metadata,
   app,
@@ -184,8 +176,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   bool? _cachedHolidaySeason;
   List<_Group>? _cachedGroups;
   String _query = '';
-  late final AppRemoteConfigService _remoteConfigService =
-      widget.remoteConfigService ?? AppRemoteConfigService();
 
   /// Desktop list-detail: the selected category ([_profileSelection] for the
   /// profile), the setting a search result points at, and the detail pane's
@@ -277,15 +267,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       holidaySeason: holidaySeason,
       mornye: mornye,
     );
-    final donate = _Destination(
-      id: _Page.donate,
-      icon: Icons.favorite_outline,
-      iconColor: Colors.pink,
-      title: l10n.settingsDonate,
-      subtitle: l10n.settingsDonateSubtitle,
-      keywords: const ['support', 'ko-fi', 'sponsor'],
-      pageBuilder: () => DonatePage(remoteConfigService: _remoteConfigService),
-    );
     final appearance = _Destination(
       id: _Page.appearance,
       icon: Icons.palette_outlined,
@@ -327,19 +308,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       title: l10n.settingsLyrics,
       subtitle: l10n.settingsLyricsSubtitle,
       hint: l10n.settingsLyricsHint,
-      keywords: const ['lrc', 'synced', 'provider'],
+      keywords: const ['lrc', 'synced', 'glow'],
       searchEntries: searchCatalog.lyrics,
       pageBuilder: () => const LyricsSettingsPage(),
-    );
-    final spoken = _Destination(
-      id: _Page.spoken,
-      icon: Icons.podcasts,
-      iconColor: Colors.deepOrange,
-      title: l10n.settingsSpokenSection,
-      subtitle: l10n.settingsSpokenSubtitle,
-      keywords: const ['podcast', 'audiobook', 'episode', 'radio'],
-      searchEntries: searchCatalog.spoken,
-      pageBuilder: () => const PodcastsSettingsPage(),
     );
     final library = _Destination(
       id: _Page.library,
@@ -410,36 +381,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             pageBuilder: () => const LinkDesktopSettingsPage(),
           )
         : null;
-    final download = _Destination(
-      id: _Page.download,
-      icon: Icons.download_outlined,
-      iconColor: Colors.green,
-      title: l10n.settingsDownload,
-      subtitle: l10n.settingsDownloadSubtitle,
-      hint: l10n.settingsDownloadHint,
-      keywords: const [
-        'quality',
-        'flac',
-        'concurrent',
-        'network',
-        'wifi',
-        'service',
-        'region',
-      ],
-      searchEntries: searchCatalog.download,
-      pageBuilder: () => const DownloadSettingsPage(),
-    );
-    final extensions = _Destination(
-      id: _Page.extensions,
-      icon: Icons.extension_outlined,
-      iconColor: Colors.teal,
-      title: l10n.settingsExtensions,
-      subtitle: l10n.settingsExtensionsSubtitle,
-      hint: l10n.settingsExtensionsHint,
-      keywords: const ['plugin', 'provider', 'priority', 'store'],
-      searchEntries: searchCatalog.extensions,
-      pageBuilder: () => const ExtensionsPage(),
-    );
     final files = _Destination(
       id: _Page.files,
       icon: Icons.folder_outlined,
@@ -465,7 +406,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       title: l10n.settingsMetadata,
       subtitle: l10n.settingsMetadataSubtitle,
       hint: l10n.settingsMetadataHint,
-      keywords: const ['tag', 'cover', 'artwork', 'isrc', 'provider'],
+      keywords: const ['tag', 'cover', 'artwork'],
       searchEntries: searchCatalog.metadata,
       pageBuilder: () => const MetadataSettingsPage(),
     );
@@ -476,7 +417,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       title: l10n.settingsApp,
       subtitle: l10n.settingsAppSubtitle,
       hint: l10n.settingsAppHint,
-      keywords: const ['update', 'channel', 'debug', 'logging'],
+      keywords: const ['startup', 'debug', 'logging'],
       searchEntries: searchCatalog.app,
       pageBuilder: () => const AppSettingsPage(),
     );
@@ -535,39 +476,21 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     );
     final sources = _Group(
       title: l10n.settingsGroupYourMusic,
-      destinations: [library, networkStorage, ?link, ?linkDesktop],
+      destinations: [library, networkStorage, ?link, ?linkDesktop, files, metadata],
     );
     final groups = [
-      if (builtInPlayer) ...[
-        _Group(
-          title: l10n.settingsGroupLookAndSound,
-          destinations: [appearance, playback, lyrics, spoken],
-        ),
-        sources,
-        _Group(
-          title: l10n.settingsGroupDownloads,
-          destinations: [download, extensions, files, metadata],
-        ),
-      ] else ...[
-        // Download focus: what shapes a download leads the list.
-        _Group(
-          title: l10n.settingsGroupDownloads,
-          destinations: [download, files, metadata, lyrics, extensions],
-        ),
-        sources,
-        _Group(
-          title: l10n.settingsGroupLookAndSound,
-          destinations: [appearance, playback],
-        ),
-      ],
+      _Group(
+        title: l10n.settingsGroupLookAndSound,
+        destinations: [appearance, playback, lyrics],
+      ),
+      sources,
       _Group(
         title: l10n.settingsGroupAppAndData,
         destinations: [app, ?keyboard, cache, backup],
       ),
-      // Support sits with the pages about the app, after the settings.
       _Group(
         title: l10n.settingsGroupHelp,
-        destinations: [logs, donate, about],
+        destinations: [logs, about],
       ),
     ];
     // The list changes with the player choice; the open category stays open.

@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 
-enum ShellTab { home, library, radio, repository, settings, search }
+enum ShellTab { home, library, playlists, radio, repository, settings, search }
 
 /// Whether a window of [size] has the phone layout, where Settings opens from
 /// Home's profile button instead of the bar.
@@ -17,8 +17,9 @@ bool shellSettingsIsTab({
   required bool phone,
 }) => isDesktopPlatform || isAndroidTv || (!mornye && !phone && !showRadio);
 
-/// The destinations in order: Home, Library, Radio when switched on, the
-/// Store when shown, Search, then Settings where it is a destination.
+/// The offline destinations in order: Home, Library, Playlists, then Settings
+/// where it is a destination (desktop/TV/wide). Search, Radio, and Store are
+/// intentionally omitted from the bottom bar.
 List<ShellTab> shellTabOrder({
   required bool showRadio,
   required bool showStore,
@@ -26,9 +27,7 @@ List<ShellTab> shellTabOrder({
 }) => [
   ShellTab.home,
   ShellTab.library,
-  if (showRadio) ShellTab.radio,
-  if (showStore) ShellTab.repository,
-  ShellTab.search,
+  ShellTab.playlists,
   if (settingsTab) ShellTab.settings,
 ];
 
@@ -57,7 +56,6 @@ class ShellNavigationService {
   static final _backdropOffsets = <Object, double>{};
   static Object? _chromeOwner;
   static bool _chromeUpdateScheduled = false;
-  static int _searchGeneration = 0;
   static ({String? query, bool identify})? _launchSearch;
 
   static void setChromeBrightness({
@@ -127,35 +125,8 @@ class ShellNavigationService {
     bool identify = false,
     bool atLaunch = false,
   }) {
-    // app_links can replay the launch URL before setup or startup finishes.
-    if (!requestTab(ShellTab.search)) {
-      if (atLaunch || (query != null && query.trim().isNotEmpty)) {
-        _launchSearch = (query: query, identify: identify);
-      }
-      return;
-    }
-    _launchSearch = null;
-    _pendingIdentify = false;
-    final generation = ++_searchGeneration;
-    _pendingSearchQuery = null;
-    final owner = _tabSelectionOwner;
-    // PageView creates Search lazily. Deliver the request after its navigator
-    // and focus listener mount, rather than losing the first tap on another tab.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (generation != _searchGeneration ||
-          !identical(owner, _tabSelectionOwner) ||
-          _tabAtCurrentIndex() != ShellTab.search) {
-        return;
-      }
-      searchTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
-      _pendingSearchQuery = query?.trim();
-      _pendingIdentify = identify;
-      searchRequests.value++;
-      // Search scrolls to its field and requests focus after layout.
-      // Scheduling that frame avoids waiting for another tap to wake it up.
-      WidgetsBinding.instance.ensureVisualUpdate();
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
+    // Offline build has no standalone Search tab; route search intents to Library.
+    requestTab(ShellTab.library);
   }
 
   static String? _pendingSearchQuery;
@@ -182,6 +153,8 @@ class ShellNavigationService {
       GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> libraryTabNavigatorKey =
       GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> playlistsTabNavigatorKey =
+      GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> radioTabNavigatorKey =
       GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> repoTabNavigatorKey =
@@ -193,7 +166,7 @@ class ShellNavigationService {
   static List<ShellTab> _tabs = const [
     ShellTab.home,
     ShellTab.library,
-    ShellTab.search,
+    ShellTab.playlists,
   ];
   static Object? _tabSelectionOwner;
   static ValueChanged<ShellTab>? _tabSelectionHandler;
@@ -269,6 +242,7 @@ class ShellNavigationService {
       switch (_tabAtCurrentIndex()) {
         ShellTab.home => homeTabNavigatorKey,
         ShellTab.library => libraryTabNavigatorKey,
+        ShellTab.playlists => playlistsTabNavigatorKey,
         ShellTab.radio => radioTabNavigatorKey,
         ShellTab.repository => repoTabNavigatorKey,
         ShellTab.search => searchTabNavigatorKey,

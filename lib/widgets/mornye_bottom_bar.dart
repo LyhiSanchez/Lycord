@@ -5,7 +5,6 @@ import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
-import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
@@ -288,21 +287,41 @@ class _MornyeBottomBarState extends ConsumerState<MornyeBottomBar>
     // These contents do not depend on animation progress. Retain their widget
     // instances so folding only updates geometry and foreground opacity. A
     // backdrop inside a fading layer loses access to the page behind the bar.
-    Widget sideSurface(Key key) => RepaintBoundary(
-      key: key,
-      child: MornyeGlass.navigation(
-        blurEnabled: blurEnabled,
-        tintOpacity: MornyeTheme.navigationOpacity(context),
-        radius: 26,
-        child: const SizedBox.expand(),
-      ),
-    );
-    final leadingSurface = sideSurface(_leadingSurfaceKey);
-    final searchSurface = sideSurface(_searchSurfaceKey);
-    final searchSelected = selectedIndex == destinations.length - 1;
-    final leadingIndex = searchSelected ? 0 : selectedIndex;
+    final rightSelected = selectedIndex == destinations.length - 1;
+    final leadingIndex = rightSelected ? 0 : selectedIndex;
     final scheme = Theme.of(context).colorScheme;
     final inactiveIconColor = scheme.onSurface;
+    Widget sideSurface(Key key, {required bool active}) => RepaintBoundary(
+      key: key,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: active
+              ? Border.all(
+                  color: scheme.primary.withValues(alpha: 0.55),
+                  width: 1.25,
+                )
+              : null,
+        ),
+        child: MornyeGlass.navigation(
+          blurEnabled: blurEnabled,
+          tintColor: active ? scheme.primary : null,
+          tintOpacity: active
+              ? (scheme.brightness == Brightness.dark ? 0.24 : 0.18)
+              : MornyeTheme.navigationOpacity(context),
+          radius: 26,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    final leadingSurface = sideSurface(
+      _leadingSurfaceKey,
+      active: leadingIndex == selectedIndex,
+    );
+    final searchSurface = sideSurface(
+      _searchSurfaceKey,
+      active: rightSelected,
+    );
     // Only the fold changes the player; a tab switch keeps it as made.
     if (_player == null || _playerCompact != collapsed) {
       _playerCompact = collapsed;
@@ -347,18 +366,15 @@ class _MornyeBottomBarState extends ConsumerState<MornyeBottomBar>
     final compactButtons = <(bool, bool), Widget>{};
     Widget compactButton({required bool leading, required bool shown}) {
       final index = leading ? leadingIndex : destinations.length - 1;
+      final isSelected = index == selectedIndex;
       return Material(
         color: Colors.transparent,
         child: IconButton(
           key: ValueKey(
-            leading ? 'mornye-compact-leading' : 'mornye-compact-search',
+            leading ? 'mornye-compact-leading' : 'mornye-compact-playlists',
           ),
-          tooltip: leading
-              ? destinations[leadingIndex].label
-              : context.l10n.mornyeSearch,
+          tooltip: destinations[index].label,
           iconSize: 25,
-          // Keep the compact colours ready for the next fold without running
-          // a theme animation behind the full tabs on every Search switch.
           style: shown
               ? null
               : const ButtonStyle(animationDuration: Duration.zero),
@@ -366,7 +382,7 @@ class _MornyeBottomBarState extends ConsumerState<MornyeBottomBar>
             width: _compactSize,
             height: _compactSize,
           ),
-          color: index == selectedIndex ? scheme.primary : inactiveIconColor,
+          color: isSelected ? scheme.primary : inactiveIconColor,
           icon: Opacity(
             opacity: shown ? 1 : 0,
             child: destinations[index].icon,
@@ -544,7 +560,7 @@ class _MornyeBottomBarState extends ConsumerState<MornyeBottomBar>
                               child: Row(
                                 children: [
                                   SizedBox(
-                                    width: 60 * amount,
+                                    width: 64 * amount,
                                     height: hasPlayer ? 48 + 4 * amount : 52,
                                   ),
                                   Expanded(
@@ -561,7 +577,7 @@ class _MornyeBottomBarState extends ConsumerState<MornyeBottomBar>
                                     ),
                                   ),
                                   SizedBox(
-                                    width: 60 * amount,
+                                    width: 64 * amount,
                                     height: hasPlayer ? 48 + 4 * amount : 52,
                                   ),
                                 ],

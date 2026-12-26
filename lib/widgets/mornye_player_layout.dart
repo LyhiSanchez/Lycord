@@ -19,6 +19,7 @@ import 'package:mornye/widgets/mornye_player_queue.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
 import 'package:mornye/widgets/overflow_marquee.dart';
 import 'package:mornye/widgets/player_artwork.dart';
+import 'package:mornye/widgets/player_cover_modes.dart';
 import 'package:mornye/widgets/player_gesture_regions.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
@@ -126,6 +127,9 @@ class MornyePlayerLayout extends ConsumerWidget {
     final coverSize = ref.watch(
       settingsProvider.select((s) => s.playerCoverSize),
     );
+    final coverStyle = ref.watch(
+      settingsProvider.select((s) => s.playerCoverStyleFor(mornye: true)),
+    );
     // White labels over the full cover, which dims behind them when it is
     // too light; the secondary text lets the cover show through.
     final foreground = compactStage || short
@@ -164,15 +168,10 @@ class MornyePlayerLayout extends ConsumerWidget {
         // to the mini player, it shows as a dark square.
         late final expandedArtworkChild = PlayerTransitionArtwork(
           artworkKey: artworkKeys.expanded,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: const [NowPlayingRoute.coverShadow],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: motionArtwork,
-            ),
+          child: PlayerCoverModeFrame(
+            coverStyle: coverStyle,
+            colorScheme: colorScheme,
+            child: motionArtwork,
           ),
         );
         late final compactArtworkChild = Semantics(

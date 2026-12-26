@@ -9,7 +9,7 @@ import 'package:mornye/utils/artist_utils.dart';
 
 part 'settings.g.dart';
 
-enum StartupTab { home, search, library, radio }
+enum StartupTab { home, search, library, radio, playlists }
 
 enum BorderlessTitleBarAutoHide { never, nowPlaying, always }
 
@@ -27,10 +27,12 @@ LibraryLayout libraryLayoutFromJson(Object? value) => value is Map
     ? LibraryLayout.fromJson(Map<String, dynamic>.from(value))
     : const LibraryLayout();
 
-/// 'default' (a card) or 'fullscreen' once chosen, else empty for the app
-/// style's own ([AppSettings.playerCoverStyleFor]).
+/// 'default' (a card), 'fullscreen', 'vinyl', or 'pulse' once chosen, else
+/// empty for the app style's own ([AppSettings.playerCoverStyleFor]).
 String playerCoverStyleFromJson(Object? value) =>
-    value == 'default' || value == 'fullscreen' ? value as String : '';
+    const ['default', 'fullscreen', 'vinyl', 'pulse'].contains(value)
+    ? value! as String
+    : '';
 
 /// How far up a full screen cover its fade reaches: 'short', 'medium' or
 /// 'long'.
@@ -756,6 +758,11 @@ class AppSettings {
   /// line. Off by default, so the line reads as sung.
   final bool playerLyricSnippetTranslation;
 
+  /// Custom brand label displayed inside Replay 2026 recap cards and header.
+  final String replayBrandLabel;
+
+  static const String defaultReplayBrandLabel = 'Lycord';
+
   const AppSettings({
     this.defaultService = '',
     this.audioQuality = 'LOSSLESS',
@@ -800,8 +807,8 @@ class AppSettings {
     this.skipBackSeconds = 15,
     this.skipForwardSeconds = 30,
     this.resumeRewind = true,
-    this.showRadioTab = true,
-    this.podcastAutoRefresh = true,
+    this.showRadioTab = false,
+    this.podcastAutoRefresh = false,
     this.podcastNewEpisodeNotice = false,
     this.podcastAutoDownload = false,
     this.podcastRemovePlayedDownloads = true,
@@ -847,7 +854,7 @@ class AppSettings {
     this.autoHideLyricsControlsWithAccessibility = false,
     this.compactPlayer = false,
     this.isFirstLaunch = true,
-    this.checkForUpdates = true,
+    this.checkForUpdates = false,
     this.updateChannel = 'stable',
     this.hasSearchedBefore = false,
     this.folderOrganization = 'none',
@@ -871,12 +878,12 @@ class AppSettings {
     this.librarySongTap = AppSettings.librarySongTapDetails,
     this.askQualityBeforeDownload = true,
     this.enableLogging = false,
-    this.useExtensionProviders = true,
+    this.useExtensionProviders = false,
     this.downloadFallbackExtensionIds,
     this.searchProvider,
     this.defaultSearchTab = 'all',
     this.searchViewMode = 'list',
-    this.homeFeedProvider,
+    this.homeFeedProvider = AppSettings.homeFeedProviderOff,
     this.homeShortcuts = const [
       'shuffle',
       'equalizer',
@@ -884,7 +891,7 @@ class AppSettings {
       'networkStorage',
     ],
     this.homeContinueListening = true,
-    this.homeRecommendations = true,
+    this.homeRecommendations = false,
     this.homeLayout = const HomeLayout(),
     this.libraryLayout = const LibraryLayout(),
     this.selectionBarOrder = const [],
@@ -892,8 +899,8 @@ class AppSettings {
     this.singleFilenameFormat = '{title} - {artist}',
     this.albumFolderStructure = 'artist_album',
     this.startupTab = StartupTab.home,
-    this.showExtensionStore = true,
-    this.autoUpdateExtensions = true,
+    this.showExtensionStore = false,
+    this.autoUpdateExtensions = false,
     this.heroAnimationsEnabled = true,
     this.forceBackdropBlur = false,
     this.hideStatusBar = false,
@@ -932,15 +939,15 @@ class AppSettings {
     this.autoExportFailedDownloads = false,
     this.downloadNetworkMode = 'any',
     this.networkCompatibilityMode = false,
-    this.allowLocalNetwork = false,
+    this.allowLocalNetwork = true,
     this.songLinkRegion = 'US',
     this.nativeDownloadWorkerEnabled = false,
     this.concurrentDownloads = 1,
-    this.localLibraryEnabled = false,
+    this.localLibraryEnabled = true,
     this.localLibraryPath = '',
     this.localLibraryBookmark = '',
     this.localLibraryShowDuplicates = true,
-    this.localLibraryAutoScan = 'off',
+    this.localLibraryAutoScan = 'on_open',
     this.linkHideDisconnectedSongs = true,
     this.hasCompletedTutorial = false,
     this.lyricsProviders = const [
@@ -980,7 +987,14 @@ class AppSettings {
     this.playerShowVolume = true,
     this.playerShowLyricSnippet = false,
     this.playerLyricSnippetTranslation = false,
+    this.replayBrandLabel = defaultReplayBrandLabel,
   });
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  String get effectiveReplayBrandLabel {
+    final trimmed = replayBrandLabel.trim();
+    return trimmed.isEmpty ? defaultReplayBrandLabel : trimmed;
+  }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   Map<String, dynamic> get lyricsFetchOptions => {
@@ -996,13 +1010,13 @@ class AppSettings {
   /// that only shape the built-in player are hidden.
   bool get usesBuiltInPlayer => playerMode == 'internal';
 
-  /// Whether Radio is a destination: switched on, and this app plays.
-  bool get showsRadioTab => showRadioTab && usesBuiltInPlayer;
+  /// Offline build disables the online Radio/Podcasts destination.
+  bool get showsRadioTab => false;
 
-  StartupTab get effectiveStartupTab =>
-      startupTab == StartupTab.radio && !showsRadioTab
-      ? StartupTab.home
-      : startupTab;
+  StartupTab get effectiveStartupTab => switch (startupTab) {
+    StartupTab.radio || StartupTab.search => StartupTab.home,
+    _ => startupTab,
+  };
 
   /// The cover art style the player shows: the one chosen, else the app
   /// style's own, full screen in Material and a card in Mornye.
@@ -1233,6 +1247,7 @@ class AppSettings {
     bool? playerShowVolume,
     bool? playerShowLyricSnippet,
     bool? playerLyricSnippetTranslation,
+    String? replayBrandLabel,
   }) {
     return AppSettings(
       defaultService: defaultService ?? this.defaultService,
@@ -1528,6 +1543,7 @@ class AppSettings {
           playerShowLyricSnippet ?? this.playerShowLyricSnippet,
       playerLyricSnippetTranslation:
           playerLyricSnippetTranslation ?? this.playerLyricSnippetTranslation,
+      replayBrandLabel: replayBrandLabel ?? this.replayBrandLabel,
     );
   }
 

@@ -187,12 +187,9 @@ impl BuiltinLyricsClient {
                 get
             }
             AppleLyricsSource::ZarzLrc => {
-                let mut get = Request::new("https://api.zarz.moe/apple-music/lyrics");
-                get.timeout = Duration::from_secs(65);
-                // Let the backup use its account's storefront, since lyric
-                // availability differs between catalog regions.
-                get.params = pairs(&[("id", id), ("v", "1")]);
-                get
+                return Err(LyricsError::Unavailable(
+                    "remote lyrics endpoint disabled in offline local build".into(),
+                ));
             }
         };
         get.allowed = &[200, 404];

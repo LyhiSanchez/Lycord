@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 const String kThemeModeKey = 'theme_mode';
 const String kUseDynamicColorKey = 'use_dynamic_color';
@@ -23,6 +21,12 @@ const String kLyricsBlurKey = 'lyrics_blur';
 /// it off, 1 is the default.
 double normalizeLyricsBlur(num? value) =>
     value != null && value.isFinite ? value.toDouble().clamp(0.0, 1.5) : 1.0;
+const String kLyricsGlowKey = 'lyrics_glow';
+
+/// How strongly the active lyric line glows with the cover/accent color:
+/// 0 turns glow off, 0.75 is the default, up to 1.5.
+double normalizeLyricsGlow(num? value) =>
+    value != null && value.isFinite ? value.toDouble().clamp(0.0, 1.5) : 0.75;
 const String kLyricsOffsetKey = 'lyrics_offset_ms';
 const int kMaxLyricsOffsetMs = 2000;
 
@@ -52,12 +56,8 @@ MornyeAccent mornyeAccentFromString(String? value) =>
       orElse: () => MornyeAccent.blue,
     );
 
-/// Style used until the person picks one: Mornye on macOS, Material on
-/// Windows, Linux and mobile.
-AppThemeStyle defaultAppThemeStyle() =>
-    isDesktopPlatform && defaultTargetPlatform == TargetPlatform.macOS
-    ? AppThemeStyle.mornye
-    : AppThemeStyle.material;
+/// Style used until the person picks one: Mornye Liquid Glass by default.
+AppThemeStyle defaultAppThemeStyle() => AppThemeStyle.mornye;
 
 AppThemeStyle themeStyleFromString(String? value) => AppThemeStyle.values
     .firstWhere((style) => style.name == value, orElse: defaultAppThemeStyle);
@@ -78,6 +78,7 @@ class ThemeSettings {
   final String customFontName;
   final double lyricsTextScale;
   final double lyricsBlur;
+  final double lyricsGlow;
   final int lyricsOffsetMs;
   final double mornyeGlassClarity;
   final bool mornyeGlassOutlines;
@@ -89,13 +90,14 @@ class ThemeSettings {
     this.seedColorValue = kDefaultSeedColor,
     this.useAmoled = false,
     this.softLightBackground = false,
-    this.style = AppThemeStyle.material,
+    this.style = AppThemeStyle.mornye,
     this.mornyeAccent = MornyeAccent.blue,
     this.useSystemFont = false,
     this.customFontId = '',
     this.customFontName = '',
     this.lyricsTextScale = 1,
     this.lyricsBlur = 1,
+    this.lyricsGlow = 0.75,
     this.lyricsOffsetMs = 0,
     this.mornyeGlassClarity = kDefaultMornyeGlassClarity,
     this.mornyeGlassOutlines = true,
@@ -117,6 +119,7 @@ class ThemeSettings {
     String? customFontName,
     double? lyricsTextScale,
     double? lyricsBlur,
+    double? lyricsGlow,
     int? lyricsOffsetMs,
     double? mornyeGlassClarity,
     bool? mornyeGlassOutlines,
@@ -137,6 +140,7 @@ class ThemeSettings {
         lyricsTextScale ?? this.lyricsTextScale,
       ),
       lyricsBlur: normalizeLyricsBlur(lyricsBlur ?? this.lyricsBlur),
+      lyricsGlow: normalizeLyricsGlow(lyricsGlow ?? this.lyricsGlow),
       lyricsOffsetMs: normalizeLyricsOffsetMs(
         lyricsOffsetMs ?? this.lyricsOffsetMs,
       ),
@@ -162,6 +166,7 @@ class ThemeSettings {
     kCustomFontNameKey: customFontName,
     kLyricsTextScaleKey: lyricsTextScale,
     kLyricsBlurKey: lyricsBlur,
+    kLyricsGlowKey: lyricsGlow,
     kLyricsOffsetKey: lyricsOffsetMs,
     kMornyeGlassClarityKey: mornyeGlassClarity,
     kMornyeGlassOutlinesKey: mornyeGlassOutlines,
@@ -184,6 +189,7 @@ class ThemeSettings {
         json[kLyricsTextScaleKey] as num?,
       ),
       lyricsBlur: normalizeLyricsBlur(json[kLyricsBlurKey] as num?),
+      lyricsGlow: normalizeLyricsGlow(json[kLyricsGlowKey] as num?),
       lyricsOffsetMs: normalizeLyricsOffsetMs(json[kLyricsOffsetKey] as num?),
       mornyeGlassClarity: normalizeMornyeGlassClarity(
         json[kMornyeGlassClarityKey] as num?,
@@ -209,6 +215,7 @@ class ThemeSettings {
         other.customFontName == customFontName &&
         other.lyricsTextScale == lyricsTextScale &&
         other.lyricsBlur == lyricsBlur &&
+        other.lyricsGlow == lyricsGlow &&
         other.lyricsOffsetMs == lyricsOffsetMs &&
         other.mornyeGlassClarity == mornyeGlassClarity &&
         other.mornyeGlassOutlines == mornyeGlassOutlines &&
@@ -229,6 +236,7 @@ class ThemeSettings {
       customFontName.hashCode ^
       lyricsTextScale.hashCode ^
       lyricsBlur.hashCode ^
+      lyricsGlow.hashCode ^
       lyricsOffsetMs.hashCode ^
       mornyeGlassClarity.hashCode ^
       mornyeGlassOutlines.hashCode ^

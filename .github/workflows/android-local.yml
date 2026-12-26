@@ -1,0 +1,110 @@
+name: Lycord Local Android APK (arm64-v8a)
+
+on:
+  push:
+    branches:
+      - offline-local-player
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-local-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-arm64-apk:
+    name: Build arm64-v8a Release APK (Android 16 / SDK 36)
+    runs-on: ubuntu-latest
+    env:
+      MORNYE_DISCORD_SDK: "0"
+      MORNYE_RUST_ANDROID_ABIS: "arm64-v8a"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java 25
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: "temurin"
+          java-version: "25"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: "stable"
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Prepare Flutter framework patch
+        run: dart scripts/prepare_flutter_sdk.dart
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          gradle-version: "9.9.4"
+          gradle-home-cache-includes: |
+            caches/modules-2
+            notifications
+
+      - name: Install Android SDK & NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;30.0.16248370" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
+            "cmake;4.4.5"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
+      - name: Get Flutter dependencies & generate l10n
+        run: |
+          flutter pub get
+          dart scripts/gen_l10n.dart
+
+      - name: Configure Flutter SDK for Gradle
+        run: echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+
+      - name: Install Rust Android build prerequisites
+        run: |
+          cd rust_backend
+          rustup show
+          rustup target add aarch64-linux-android
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+
+      - name: Cache Cargo registry and build output
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rust_backend/target
+          key: cargo-${{ runner.os }}-android-arm64-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-android-arm64-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-
+
+      - name: Run Flutter offline tests
+        run: flutter test test/offline_local_player_test.dart
+
+      - name: Build arm64-v8a release APK
+        run: |
+          flutter build apk --release --split-per-abi --target-platform android-arm64 --target lib/main.dart
+
+      - name: Verify arm64-v8a APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            build/app/outputs/flutter-apk/lycord-local-arm64-v8a-release.apk
+
+      - name: Upload Lycord Local arm64-v8a APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lycord-local-arm64-v8a-release
+          if-no-files-found: error
+          retention-days: 30
+          path: build/app/outputs/flutter-apk/lycord-local-arm64-v8a-release.apk

@@ -97,8 +97,8 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       ? 30
       : skipForwardSecondsFromJson(json['skipForwardSeconds']),
   resumeRewind: json['resumeRewind'] as bool? ?? true,
-  showRadioTab: json['showRadioTab'] as bool? ?? true,
-  podcastAutoRefresh: json['podcastAutoRefresh'] as bool? ?? true,
+  showRadioTab: json['showRadioTab'] as bool? ?? false,
+  podcastAutoRefresh: json['podcastAutoRefresh'] as bool? ?? false,
   podcastNewEpisodeNotice: json['podcastNewEpisodeNotice'] as bool? ?? false,
   podcastAutoDownload: json['podcastAutoDownload'] as bool? ?? false,
   podcastRemovePlayedDownloads:
@@ -160,7 +160,7 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       json['autoHideLyricsControlsWithAccessibility'] as bool? ?? false,
   compactPlayer: json['compactPlayer'] as bool? ?? false,
   isFirstLaunch: json['isFirstLaunch'] as bool? ?? true,
-  checkForUpdates: json['checkForUpdates'] as bool? ?? true,
+  checkForUpdates: json['checkForUpdates'] as bool? ?? false,
   updateChannel: json['updateChannel'] as String? ?? 'stable',
   hasSearchedBefore: json['hasSearchedBefore'] as bool? ?? false,
   folderOrganization: json['folderOrganization'] as String? ?? 'none',
@@ -205,7 +205,7 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       json['librarySongTap'] as String? ?? AppSettings.librarySongTapDetails,
   askQualityBeforeDownload: json['askQualityBeforeDownload'] as bool? ?? true,
   enableLogging: json['enableLogging'] as bool? ?? false,
-  useExtensionProviders: json['useExtensionProviders'] as bool? ?? true,
+  useExtensionProviders: json['useExtensionProviders'] as bool? ?? false,
   downloadFallbackExtensionIds:
       (json['downloadFallbackExtensionIds'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -213,14 +213,15 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   searchProvider: json['searchProvider'] as String?,
   defaultSearchTab: json['defaultSearchTab'] as String? ?? 'all',
   searchViewMode: json['searchViewMode'] as String? ?? 'list',
-  homeFeedProvider: json['homeFeedProvider'] as String?,
+  homeFeedProvider:
+      json['homeFeedProvider'] as String? ?? AppSettings.homeFeedProviderOff,
   homeShortcuts:
       (json['homeShortcuts'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
       const ['shuffle', 'equalizer', 'listeningStats', 'networkStorage'],
   homeContinueListening: json['homeContinueListening'] as bool? ?? true,
-  homeRecommendations: json['homeRecommendations'] as bool? ?? true,
+  homeRecommendations: json['homeRecommendations'] as bool? ?? false,
   homeLayout: json['homeLayout'] == null
       ? const HomeLayout()
       : homeLayoutFromJson(json['homeLayout']),
@@ -244,8 +245,8 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
         unknownValue: StartupTab.home,
       ) ??
       StartupTab.home,
-  showExtensionStore: json['showExtensionStore'] as bool? ?? true,
-  autoUpdateExtensions: json['autoUpdateExtensions'] as bool? ?? true,
+  showExtensionStore: json['showExtensionStore'] as bool? ?? false,
+  autoUpdateExtensions: json['autoUpdateExtensions'] as bool? ?? false,
   heroAnimationsEnabled: json['heroAnimationsEnabled'] as bool? ?? true,
   forceBackdropBlur: json['forceBackdropBlur'] as bool? ?? false,
   hideStatusBar: json['hideStatusBar'] as bool? ?? false,
@@ -316,17 +317,17 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       json['autoExportFailedDownloads'] as bool? ?? false,
   downloadNetworkMode: json['downloadNetworkMode'] as String? ?? 'any',
   networkCompatibilityMode: json['networkCompatibilityMode'] as bool? ?? false,
-  allowLocalNetwork: json['allowLocalNetwork'] as bool? ?? false,
+  allowLocalNetwork: json['allowLocalNetwork'] as bool? ?? true,
   songLinkRegion: json['songLinkRegion'] as String? ?? 'US',
   nativeDownloadWorkerEnabled:
       json['nativeDownloadWorkerEnabled'] as bool? ?? false,
   concurrentDownloads: (json['concurrentDownloads'] as num?)?.toInt() ?? 1,
-  localLibraryEnabled: json['localLibraryEnabled'] as bool? ?? false,
+  localLibraryEnabled: json['localLibraryEnabled'] as bool? ?? true,
   localLibraryPath: json['localLibraryPath'] as String? ?? '',
   localLibraryBookmark: json['localLibraryBookmark'] as String? ?? '',
   localLibraryShowDuplicates:
       json['localLibraryShowDuplicates'] as bool? ?? true,
-  localLibraryAutoScan: json['localLibraryAutoScan'] as String? ?? 'off',
+  localLibraryAutoScan: json['localLibraryAutoScan'] as String? ?? 'on_open',
   linkHideDisconnectedSongs: json['linkHideDisconnectedSongs'] as bool? ?? true,
   hasCompletedTutorial: json['hasCompletedTutorial'] as bool? ?? false,
   lyricsProviders:
@@ -372,6 +373,8 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   playerShowLyricSnippet: json['playerShowLyricSnippet'] as bool? ?? false,
   playerLyricSnippetTranslation:
       json['playerLyricSnippetTranslation'] as bool? ?? false,
+  replayBrandLabel:
+      json['replayBrandLabel'] as String? ?? AppSettings.defaultReplayBrandLabel,
 );
 
 Map<String, dynamic> _$AppSettingsToJson(
@@ -595,6 +598,7 @@ Map<String, dynamic> _$AppSettingsToJson(
   'playerShowVolume': instance.playerShowVolume,
   'playerShowLyricSnippet': instance.playerShowLyricSnippet,
   'playerLyricSnippetTranslation': instance.playerLyricSnippetTranslation,
+  'replayBrandLabel': instance.replayBrandLabel,
 };
 
 const _$AutoMixEffectEnumMap = {
@@ -629,6 +633,7 @@ const _$StartupTabEnumMap = {
   StartupTab.search: 'search',
   StartupTab.library: 'library',
   StartupTab.radio: 'radio',
+  StartupTab.playlists: 'playlists',
 };
 
 const _$BorderlessTitleBarAutoHideEnumMap = {

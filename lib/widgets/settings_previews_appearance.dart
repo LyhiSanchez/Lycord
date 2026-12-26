@@ -1218,6 +1218,7 @@ class StartupTabPreview extends StatelessWidget {
     final opens = switch (tab) {
       StartupTab.home => _BarTab.home,
       StartupTab.library => _BarTab.library,
+      StartupTab.playlists => _BarTab.library,
       StartupTab.radio => _BarTab.radio,
       StartupTab.search => _BarTab.search,
     };

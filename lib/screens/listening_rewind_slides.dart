@@ -41,12 +41,14 @@ class _RewindSlide extends StatelessWidget {
     required this.rewind,
     required this.period,
     required this.palette,
+    this.brandLabel = 'Lycord',
   });
 
   final _Slide slide;
   final ListeningRewind rewind;
   final ListeningRewindPeriod period;
   final _RewindPalette palette;
+  final String brandLabel;
 
   /// The slide's content only; [_RewindBackdrop] paints the shared, moving
   /// background behind every slide.
@@ -100,11 +102,8 @@ class _RewindSlide extends StatelessWidget {
           return _Column(
             center: true,
             children: [
-              _Eyebrow(l10n.listeningRewindYearEyebrow),
-              _Headline(
-                l10n.listeningRewindYearTitle(yearLabel),
-                size: _Size.huge,
-              ),
+              _Eyebrow(brandLabel.toUpperCase()),
+              _Headline('Your $yearLabel in $brandLabel', size: _Size.huge),
               _Body(l10n.listeningRewindYearIntroBody),
             ],
           );
@@ -112,7 +111,9 @@ class _RewindSlide extends StatelessWidget {
         return _Column(
           center: true,
           children: [
-            _Eyebrow(listeningRewindPeriodLabel(context, period)),
+            _Eyebrow(
+              '$brandLabel · ${listeningRewindPeriodLabel(context, period)}',
+            ),
             _Headline(l10n.listeningRewindIntroTitle, size: _Size.huge),
             _Body(
               l10n.listeningRewindIntroBody(

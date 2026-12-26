@@ -296,6 +296,7 @@ impl Health {
                 Ok(())
             }
         };
+        let _ = (&self.version, &parsed);
         let session = self.network.session(permissions, timeout);
         let response = session.open_response_stream(
             HttpRequest {
@@ -304,14 +305,7 @@ impl Health {
                 body: String::new(),
                 headers: BTreeMap::from([("Accept".into(), "application/json".into())]),
                 default_json: false,
-                user_agent: if parsed
-                    .as_ref()
-                    .is_some_and(|url| url.hostname.eq_ignore_ascii_case("api.zarz.moe"))
-                {
-                    self.version.user_agent()
-                } else {
-                    crate::utility_host::random_user_agent()
-                },
+                user_agent: crate::utility_host::random_user_agent(),
             },
             network_check,
         );

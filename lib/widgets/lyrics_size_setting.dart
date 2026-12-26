@@ -531,3 +531,73 @@ class LyricsBlurSetting extends ConsumerWidget {
     );
   }
 }
+
+/// Controls the dynamic outer glow intensity on the active sung lyric line.
+class LyricsGlowSetting extends ConsumerWidget {
+  const LyricsGlowSetting({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strength = ref.watch(
+      themeProvider.select((theme) => theme.lyricsGlow),
+    );
+    final notifier = ref.read(themeProvider.notifier);
+    final scheme = Theme.of(context).colorScheme;
+    String format(double value) =>
+        value == 0 ? context.l10n.lyricsBlurOff : '${(value * 100).round()}%';
+    final style = Theme.of(context).textTheme.headlineSmall?.copyWith(
+      fontWeight: FontWeight.bold,
+      shadows: strength > 0
+          ? [
+              Shadow(
+                color: scheme.primary.withValues(
+                  alpha: (0.45 * strength).clamp(0.0, 0.85),
+                ),
+                blurRadius: 16 * strength,
+              ),
+            ]
+          : null,
+    );
+    return Padding(
+      padding: _sliderRowPadding(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SliderValueHeader(
+            title: 'Active lyric glow',
+            value: format(strength),
+            trailing: AppIconButton(
+              tooltip: context.l10n.libraryFilterReset,
+              onPressed: strength == 0.75
+                  ? null
+                  : () => notifier.setLyricsGlow(0.75),
+              icon: const Icon(Icons.restart_alt),
+            ),
+          ),
+          Text(
+            'Soft accent glow behind the currently sung lyric line',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ExcludeSemantics(
+            child: LyricsTextScale(
+              child: Text(context.l10n.lyricsTextPreview, style: style),
+            ),
+          ),
+          AppSlider(
+            value: strength,
+            max: 1.5,
+            divisions: 6,
+            label: format(strength),
+            semanticLabel: 'Active lyric glow',
+            semanticFormatterCallback: format,
+            onChanged: (value) => notifier.setLyricsGlow(value, persist: false),
+            onChangeEnd: notifier.setLyricsGlow,
+          ),
+        ],
+      ),
+    );
+  }
+}

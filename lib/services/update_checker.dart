@@ -333,6 +333,8 @@ class UpdateChecker {
   }
 
   Future<UpdateInfo?> checkForUpdate({String channel = 'stable'}) async {
+    // Hard-disabled in offline local-only build (no remote update checks or forced update gates).
+    if (_client == null) return null;
     if (!_host.supportsUpdateCheck) {
       return null;
     }

@@ -14,6 +14,7 @@ class RewindShareCard extends StatelessWidget {
     required this.rewind,
     required this.period,
     this.coverColor,
+    this.brandLabel = 'Lycord',
   });
 
   final ListeningRewind rewind;
@@ -21,6 +22,7 @@ class RewindShareCard extends StatelessWidget {
 
   /// The top song's cover color, which tints the background.
   final Color? coverColor;
+  final String brandLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +61,7 @@ class RewindShareCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${l10n.listeningRewindIntroTitle} · '
+                    '$brandLabel · '
                     '${listeningRewindPeriodLabel(context, period)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

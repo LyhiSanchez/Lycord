@@ -14,14 +14,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/app.dart';
 import 'package:mornye/constants/app_info.dart';
-import 'package:mornye/controllers/extension_auth_launcher.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
+import 'package:mornye/providers/download_queue_provider.dart'
+    show downloadHistoryProvider;
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
+import 'package:mornye/services/offline_network_guard.dart';
 import 'package:mornye/providers/media_kinds_wiring.dart';
 import 'package:mornye/providers/moving_cover_wiring.dart';
 import 'package:mornye/providers/system_search_wiring.dart';
@@ -109,6 +110,7 @@ class _DesktopBinding extends WidgetsFlutterBinding {
 }
 
 void main() {
+  OfflineLanHttpOverrides.install();
   if (const bool.fromEnvironment('CORE_BACKEND_STARTUP_BENCHMARK')) {
     _startupBenchmark = _StartupBenchmark();
   }
@@ -786,8 +788,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
   Timer? _localLibraryWarmupTimer;
   bool _localLibraryWarmupScheduled = false;
   bool _autoScanTriggeredOnLaunch = false;
-  StreamSubscription<void>? _verificationNotificationSubscription;
-  StreamSubscription<void>? _extensionAuthCallbackSubscription;
   DesktopDeepLinks? _deepLinks;
   DesktopLibraryWatcher? _desktopLibraryWatcher;
   ProviderSubscription<bool>? _desktopLibraryWatchSub;
@@ -805,15 +805,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       if (!mounted) return;
       _logRefreshRate();
       unawaited(TrackArtworkFolder.instance.initialize());
-      _verificationNotificationSubscription =
-          PlatformBridge.verificationNotificationEvents().listen(
-            (_) => unawaited(_consumeVerificationNotification()),
-          );
-      _extensionAuthCallbackSubscription =
-          PlatformBridge.extensionAuthCallbackEvents().listen(
-            (_) => unawaited(_completeExtensionCallback()),
-          );
-      // After the callback subscription, so a launch URL is not missed.
       _deepLinks = DesktopDeepLinks(handleCallbacks: isDesktopPlatform)
         ..start();
       if (isDesktopPlatform) {
@@ -847,8 +838,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
     _localLibraryEnabledSub?.close();
     _downloadHistoryWarmupTimer?.cancel();
     _localLibraryWarmupTimer?.cancel();
-    _verificationNotificationSubscription?.cancel();
-    _extensionAuthCallbackSubscription?.cancel();
     unawaited(_deepLinks?.dispose());
     _desktopLibraryWatchSub?.close();
     _stationMovesSub?.close();
@@ -856,7 +845,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
     _movingCoverSub?.close();
     _systemSearch?.dispose();
     _stopDesktopLibraryWatcher();
-    NotificationService().verificationNotifications.setHandler(null);
     super.dispose();
   }
 
@@ -887,10 +875,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       if (TrackArtworkFolder.instance.enabled) {
         unawaited(TrackArtworkFolder.instance.refresh());
       }
-      unawaited(_consumeVerificationNotification());
       CoverCacheManager.scheduleMaintenance();
-      // Native downloads can finish while Flutter is suspended. Refresh the
-      // persisted history even when no queued item remains to reconcile.
       if (ref.read(downloadHistoryProvider.exists)) {
         unawaited(
           ref.read(downloadHistoryProvider.notifier).refreshFromStorage(),
@@ -904,25 +889,8 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
               .refreshSourceAvailability(scanReconnected: true),
         );
       }
-      if (ref.read(downloadQueueProvider.exists)) {
-        ref
-            .read(downloadQueueProvider.notifier)
-            .resumePendingDownloadsOnForeground();
-      }
     } else if (state == AppLifecycleState.paused) {
       CoverCacheManager.stopMaintenance();
-      // Last reliable moment before the OS may kill the process: make sure
-      // any debounced download-queue persistence reaches disk.
-      if (ref.read(downloadQueueProvider.exists)) {
-        unawaited(
-          ref
-              .read(downloadQueueProvider.notifier)
-              .flushQueuePersistence()
-              .catchError((Object error) {
-                _log.e('Failed to flush background download queue: $error');
-              }),
-        );
-      }
       unawaited(PlatformBridge.releaseNativeMemory());
     }
   }
@@ -1097,44 +1065,8 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
         ref.read(extensionProvider),
         ref.read(settingsProvider),
       );
-      if (!mounted) return;
-      NotificationService().verificationNotifications.setHandler((
-        target,
-      ) async {
-        if (!mounted) return;
-        try {
-          await ref
-              .read(downloadQueueProvider.notifier)
-              .handleVerificationNotificationTap(target);
-        } catch (error) {
-          _log.w('Could not open verification notification: $error');
-          if (mounted) showExtensionVerificationUnavailable(target.extensionId);
-        }
-      });
-      await _consumeVerificationNotification();
     } catch (e) {
       debugPrint('Failed to initialize extensions: $e');
-    }
-  }
-
-  Future<void> _consumeVerificationNotification() async {
-    if (!mounted || !Platform.isAndroid) return;
-    try {
-      final payload = await PlatformBridge.consumeVerificationNotification();
-      if (mounted) {
-        NotificationService().verificationNotifications.receive(payload);
-      }
-    } catch (error) {
-      _log.w('Could not read pending verification notification: $error');
-    }
-  }
-
-  Future<void> _completeExtensionCallback() async {
-    try {
-      await ref.read(extensionProvider.notifier).ensureInitialized();
-      await PlatformBridge.processPendingExtensionCallbacks();
-    } catch (error) {
-      _log.w('Could not complete extension verification: $error');
     }
   }
 

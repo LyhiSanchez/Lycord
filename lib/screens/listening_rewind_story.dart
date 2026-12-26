@@ -361,6 +361,11 @@ class _RewindStoryState extends ConsumerState<_RewindStory>
                           rewind: widget.rewind,
                           period: widget.period,
                           palette: palettes[index],
+                          brandLabel: ref.watch(
+                            settingsProvider.select(
+                              (s) => s.effectiveReplayBrandLabel,
+                            ),
+                          ),
                         ),
                       ),
                     ),

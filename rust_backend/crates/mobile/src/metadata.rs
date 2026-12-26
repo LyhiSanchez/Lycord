@@ -15,115 +15,84 @@ fn check(lease: &Option<Arc<RequestLease>>) -> Result<(), String> {
 /// Run network operations on a native background thread and retain any lease.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 impl ExtensionManager {
-    pub fn handle_url_json(&self, url: String) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .handle_url_json(&url)
-            .map_err(ExtensionManagerError::Operation)
+    pub fn handle_url_json(&self, _url: String) -> Result<String, ExtensionManagerError> {
+        Err(ExtensionManagerError::Operation("url_not_recognized".into()))
     }
 
     pub fn custom_search_json(
         &self,
-        extension_id: String,
-        query: String,
-        options_json: String,
-        lease: Option<Arc<RequestLease>>,
+        _extension_id: String,
+        _query: String,
+        _options_json: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .custom_search_json(
-                &extension_id,
-                &query,
-                &options_json,
-                lease.map(|lease| Arc::clone(&lease.inner)),
-            )
-            .map_err(ExtensionManagerError::Operation)
+        Ok("[]".into())
     }
 
     pub fn get_extension_related_tracks_json(
         &self,
-        extension_id: String,
-        seeds_json: String,
-        options_json: String,
-        lease: Option<Arc<RequestLease>>,
+        _extension_id: String,
+        _seeds_json: String,
+        _options_json: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_extension_related_tracks_json(
-                &extension_id,
-                &seeds_json,
-                &options_json,
-                lease.map(|lease| Arc::clone(&lease.inner)),
-            )
-            .map_err(ExtensionManagerError::Operation)
+        Ok("[]".into())
     }
 
     pub fn get_extension_home_feed_json(
         &self,
-        extension_id: String,
-        lease: Option<Arc<RequestLease>>,
+        _extension_id: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_extension_home_feed_json(
-                &extension_id,
-                lease.map(|lease| Arc::clone(&lease.inner)),
-            )
-            .map_err(ExtensionManagerError::Operation)
+        Ok(r#"{"sections":[]}"#.into())
     }
 
     pub fn find_collection_across_extensions_json(
         &self,
-        request_json: String,
-        lease: Option<Arc<RequestLease>>,
+        _request_json: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .find_collection_across_extensions_json(&request_json, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Ok("[]".into())
     }
 
     pub fn fetch_music_brainz_genre_by_isrc(
         &self,
-        isrc: String,
+        _isrc: String,
         lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .fetch_music_brainz_genre_by_isrc(&isrc, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        check(&lease).map_err(ExtensionManagerError::Operation)?;
+        Ok(String::new())
     }
 
     pub fn fetch_music_brainz_album_artist_by_isrc(
         &self,
-        isrc: String,
-        album_name: String,
+        _isrc: String,
+        _album_name: String,
         lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .fetch_music_brainz_album_artist_by_isrc(&isrc, &album_name, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        check(&lease).map_err(ExtensionManagerError::Operation)?;
+        Ok(String::new())
     }
 
     pub fn get_provider_metadata_json(
         &self,
-        provider_id: String,
-        resource_type: String,
-        resource_id: String,
-        lease: Option<Arc<RequestLease>>,
+        _provider_id: String,
+        _resource_type: String,
+        _resource_id: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_provider_metadata_json(&provider_id, &resource_type, &resource_id, &|| {
-                check(&lease)
-            })
-            .map_err(ExtensionManagerError::Operation)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: remote catalog metadata is disabled".into(),
+        ))
     }
 
-    pub fn set_metadata_language(&self, tag: String) -> Result<(), ExtensionManagerError> {
-        self.inner
-            .set_metadata_language(&tag)
-            .map_err(ExtensionManagerError::Operation)
+    pub fn set_metadata_language(&self, _tag: String) -> Result<(), ExtensionManagerError> {
+        Ok(())
     }
 
-    /// The region link lookups use before a download names one.
-    pub fn set_song_link_region(&self, region: String) -> Result<(), ExtensionManagerError> {
-        self.inner
-            .set_song_link_region(&region)
-            .map_err(ExtensionManagerError::Operation)
+    /// No-op in offline local-only mode.
+    pub fn set_song_link_region(&self, _region: String) -> Result<(), ExtensionManagerError> {
+        Ok(())
     }
 
     pub fn get_track_cache_size(&self) -> Result<u64, ExtensionManagerError> {
@@ -140,54 +109,52 @@ impl ExtensionManager {
 
     pub fn get_deezer_extended_metadata(
         &self,
-        track_id: String,
-        lease: Option<Arc<RequestLease>>,
+        _track_id: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_deezer_extended_metadata(&track_id, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: Deezer lookups are disabled".into(),
+        ))
     }
 
     pub fn search_deezer_by_isrc_for_item_id(
         &self,
-        isrc: String,
-        item_id: String,
-        lease: Option<Arc<RequestLease>>,
+        _isrc: String,
+        _item_id: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .search_deezer_by_isrc_for_item_id(&isrc, &item_id, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: Deezer lookups are disabled".into(),
+        ))
     }
 
     pub fn convert_spotify_to_deezer(
         &self,
-        resource_type: String,
-        spotify_id: String,
-        lease: Option<Arc<RequestLease>>,
+        _resource_type: String,
+        _spotify_id: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .convert_spotify_to_deezer(&resource_type, &spotify_id, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: Spotify/Deezer conversion is disabled".into(),
+        ))
     }
 
     pub fn get_track_platform_links_json(
         &self,
-        spotify_id: String,
-        isrc: String,
-        lease: Option<Arc<RequestLease>>,
+        _spotify_id: String,
+        _isrc: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_track_platform_links_json(&spotify_id, &isrc, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Ok("{}".into())
     }
 
     pub fn reenrich_file(
         &self,
-        request_json: String,
-        lease: Option<Arc<RequestLease>>,
+        _request_json: String,
+        _lease: Option<Arc<RequestLease>>,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .reenrich_file(&request_json, &|| check(&lease))
-            .map_err(ExtensionManagerError::Operation)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: online tag re-enrichment is disabled".into(),
+        ))
     }
 }

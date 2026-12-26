@@ -1094,6 +1094,9 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     final blurStrength = ref.watch(
       themeProvider.select((theme) => theme.lyricsBlur),
     );
+    final glowStrength = ref.watch(
+      themeProvider.select((theme) => theme.lyricsGlow),
+    );
     final blurLyrics =
         mornye &&
         !highContrast &&
@@ -1123,6 +1126,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
           mornye: mornye,
           highContrast: highContrast,
           blurStrength: blurStrength,
+          glowStrength: highContrast ? 0 : glowStrength,
           blurLyrics: blurLyrics,
         ),
       ),
@@ -1136,6 +1140,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     required bool mornye,
     required bool highContrast,
     required double blurStrength,
+    required double glowStrength,
     required bool blurLyrics,
   }) {
     final lines = _lines;
@@ -1293,6 +1298,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
             mornye,
             highContrast,
             blurStrength,
+            glowStrength,
             blurLyrics,
             motion,
             constraints.maxWidth,
@@ -1402,13 +1408,23 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                   textAlign: textAlign,
                 );
               } else {
+                final activeGlow = isActive && glowStrength > 0
+                    ? [
+                        Shadow(
+                          color: widget.colorScheme.primary.withValues(
+                            alpha: (0.45 * glowStrength).clamp(0.0, 0.85),
+                          ),
+                          blurRadius: 18 * glowStrength,
+                        ),
+                      ]
+                    : null;
                 content = Text(
                   line.text,
                   textAlign: textAlign,
                   style: _primaryLyricStyle(
                     context,
                     background: line.isBackground,
-                  ).copyWith(color: color),
+                  ).copyWith(color: color, shadows: activeGlow),
                 );
                 content = _withLyricSupplements(
                   context,

@@ -85,102 +85,86 @@ impl ExtensionManager {
         })
     }
 
-    pub fn install(&self, package_path: String) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .install(Path::new(&package_path))
-            .map_err(Into::into)
+    pub fn install(&self, _package_path: String) -> Result<String, ExtensionManagerError> {
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: extension installation is disabled".into(),
+        ))
     }
 
-    pub fn upgrade(&self, package_path: String) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .upgrade(Path::new(&package_path))
-            .map_err(Into::into)
+    pub fn upgrade(&self, _package_path: String) -> Result<String, ExtensionManagerError> {
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: extension upgrades are disabled".into(),
+        ))
     }
 
-    pub fn check_upgrade(&self, package_path: String) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .check_upgrade(Path::new(&package_path))
-            .map_err(Into::into)
+    pub fn check_upgrade(&self, _package_path: String) -> Result<String, ExtensionManagerError> {
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: extension upgrades are disabled".into(),
+        ))
     }
 
     pub fn installed(&self) -> Result<String, ExtensionManagerError> {
-        self.inner.installed().map_err(Into::into)
+        Ok("[]".into())
     }
 
     pub fn load_all(&self) -> Result<String, ExtensionManagerError> {
-        self.inner.load_all().map_err(Into::into)
+        Ok("[]".into())
     }
 
     pub fn set_enabled(
         &self,
-        extension_id: String,
-        enabled: bool,
+        _extension_id: String,
+        _enabled: bool,
     ) -> Result<(), ExtensionManagerError> {
-        self.inner
-            .set_enabled(&extension_id, enabled)
-            .map_err(Into::into)
+        Ok(())
     }
 
     pub fn initialize(
         &self,
-        extension_id: String,
-        settings_json: String,
+        _extension_id: String,
+        _settings_json: String,
     ) -> Result<(), ExtensionManagerError> {
-        let settings = serde_json::from_str(&settings_json).map_err(|error| {
-            ExtensionManagerError::Operation(format!("invalid settings: {error}"))
-        })?;
-        self.inner
-            .initialize(&extension_id, settings)
-            .map_err(Into::into)
+        Ok(())
     }
 
     pub fn cleanup(&self, extension_id: String) -> Result<(), ExtensionManagerError> {
-        self.inner.cleanup(&extension_id).map_err(Into::into)
+        let _ = self.inner.cleanup(&extension_id);
+        Ok(())
     }
 
     pub fn update_settings(
         &self,
-        extension_id: String,
-        settings_json: String,
+        _extension_id: String,
+        _settings_json: String,
     ) -> Result<(), ExtensionManagerError> {
-        let settings = serde_json::from_str(&settings_json).map_err(|error| {
-            ExtensionManagerError::Operation(format!("invalid settings: {error}"))
-        })?;
-        self.inner
-            .update_settings(&extension_id, settings)
-            .map_err(Into::into)
+        Ok(())
     }
 
     pub fn download_by_strategy(
         &self,
-        request_json: String,
+        _request_json: String,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .download_by_strategy(&request_json, &|| Ok(()))
-            .map_err(ExtensionManagerError::Operation)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: music downloads are disabled".into(),
+        ))
     }
 
     pub fn check_extension_health_json(
         &self,
-        extension_id: String,
+        _extension_id: String,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .check_extension_health_json(&extension_id, &|| Ok(()))
-            .map_err(ExtensionManagerError::Operation)
+        Ok(r#"{"status":"offline","message":"Offline local-only build"}"#.into())
     }
 
     pub fn download(
         &self,
-        extension_id: String,
-        request_json: String,
-        resolution_timeout_ms: u64,
+        _extension_id: String,
+        _request_json: String,
+        _resolution_timeout_ms: u64,
     ) -> Result<String, ExtensionManagerError> {
-        let request = serde_json::from_str(&request_json).map_err(|error| {
-            ExtensionManagerError::Operation(format!("invalid download request: {error}"))
-        })?;
-        self.inner
-            .download(&extension_id, request, resolution_timeout_ms)
-            .map_err(Into::into)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: music downloads are disabled".into(),
+        ))
     }
 
     pub fn release_memory(&self, under_pressure: bool) -> Result<(), ExtensionManagerError> {
@@ -191,154 +175,115 @@ impl ExtensionManager {
 
     pub fn post_process(
         &self,
-        extension_id: String,
-        input_json: String,
-        metadata_json: String,
-        hook_id: String,
-        timeout_ms: u64,
+        _extension_id: String,
+        _input_json: String,
+        _metadata_json: String,
+        _hook_id: String,
+        _timeout_ms: u64,
     ) -> Result<String, ExtensionManagerError> {
-        let input = serde_json::from_str(&input_json).map_err(|error| {
-            ExtensionManagerError::Operation(format!("invalid post-process input: {error}"))
-        })?;
-        let metadata = serde_json::from_str(&metadata_json).map_err(|error| {
-            ExtensionManagerError::Operation(format!("invalid post-process metadata: {error}"))
-        })?;
-        self.inner
-            .post_process(&extension_id, input, metadata, &hook_id, timeout_ms)
-            .map_err(Into::into)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: extension post-processing is disabled".into(),
+        ))
     }
 
     pub fn run_post_processing(
         &self,
         input_json: String,
-        metadata_json: String,
-        timeout_ms: u64,
+        _metadata_json: String,
+        _timeout_ms: u64,
     ) -> Result<String, ExtensionManagerError> {
-        // Preserve the permissive Go JSON wrapper used by PlatformBridge.
-        self.inner
-            .run_post_processing(
-                serde_json::from_str(&input_json).unwrap_or_default(),
-                serde_json::from_str(&metadata_json).unwrap_or_default(),
-                timeout_ms,
-            )
-            .map_err(Into::into)
+        Ok(input_json)
     }
 
     pub fn search_metadata_provider(
         &self,
-        extension_id: String,
-        query: String,
-        limit: i64,
-        timeout_ms: u64,
+        _extension_id: String,
+        _query: String,
+        _limit: i64,
+        _timeout_ms: u64,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .search_metadata_provider(&extension_id, &query, limit as isize, timeout_ms)
-            .map_err(Into::into)
+        Ok("[]".into())
     }
 
     pub fn search_metadata_providers(
         &self,
-        query: String,
-        limit: i64,
-        include_extensions: bool,
-        item_id: String,
-        timeout_ms: u64,
+        _query: String,
+        _limit: i64,
+        _include_extensions: bool,
+        _item_id: String,
+        _timeout_ms: u64,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .search_metadata_providers(
-                &query,
-                limit as isize,
-                include_extensions,
-                &item_id,
-                timeout_ms,
-            )
-            .map_err(Into::into)
+        Ok("[]".into())
     }
 
     pub fn invoke_action(
         &self,
-        extension_id: String,
-        action: String,
+        _extension_id: String,
+        _action: String,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .invoke_action(&extension_id, &action)
-            .map_err(Into::into)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: extension actions are disabled".into(),
+        ))
     }
 
     pub fn call(
         &self,
-        extension_id: String,
-        method: String,
-        arguments_json: String,
-        lease: Option<Arc<RequestLease>>,
-        timeout_ms: u64,
+        _extension_id: String,
+        _method: String,
+        _arguments_json: String,
+        _lease: Option<Arc<RequestLease>>,
+        _timeout_ms: u64,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .call(
-                &extension_id,
-                &method,
-                &arguments_json,
-                lease.map(|lease| Arc::clone(&lease.inner)),
-                timeout_ms,
-            )
-            .map_err(Into::into)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: extension calls are disabled".into(),
+        ))
     }
 
     pub fn provider_call(
         &self,
-        extension_id: String,
-        method: String,
-        arguments_json: String,
-        lease: Option<Arc<RequestLease>>,
-        timeout_ms: u64,
+        _extension_id: String,
+        _method: String,
+        _arguments_json: String,
+        _lease: Option<Arc<RequestLease>>,
+        _timeout_ms: u64,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .provider_call(
-                &extension_id,
-                &method,
-                &arguments_json,
-                lease.map(|lease| Arc::clone(&lease.inner)),
-                timeout_ms,
-            )
-            .map_err(Into::into)
+        Err(ExtensionManagerError::Operation(
+            "Offline local-only build: remote provider calls are disabled".into(),
+        ))
     }
 
     pub fn set_provider_priority(
         &self,
-        kind: String,
-        ids: Vec<String>,
+        _kind: String,
+        _ids: Vec<String>,
     ) -> Result<(), ExtensionManagerError> {
-        self.inner
-            .set_provider_priority(&kind, ids)
-            .map_err(Into::into)
+        Ok(())
     }
 
     pub fn set_fallback_providers(
         &self,
-        ids: Option<Vec<String>>,
+        _ids: Option<Vec<String>>,
     ) -> Result<(), ExtensionManagerError> {
-        self.inner.set_fallback_providers(ids).map_err(Into::into)
+        Ok(())
     }
 
     pub fn provider_priorities(&self) -> Result<String, ExtensionManagerError> {
-        self.inner.provider_priorities().map_err(Into::into)
+        Ok(r#"{"download":[],"metadata":[]}"#.into())
     }
 
-    pub fn find_url_handler(&self, url: String) -> Result<Option<String>, ExtensionManagerError> {
-        self.inner.find_url_handler(&url).map_err(Into::into)
+    pub fn find_url_handler(&self, _url: String) -> Result<Option<String>, ExtensionManagerError> {
+        Ok(None)
     }
 
     pub fn get_extension_pending_auth_json(
         &self,
-        extension_id: String,
+        _extension_id: String,
     ) -> Result<String, ExtensionManagerError> {
-        self.inner
-            .get_extension_pending_auth_json(&extension_id)
-            .map_err(ExtensionManagerError::Operation)
+        Ok("null".into())
     }
 
-    pub fn remove(&self, extension_id: String) -> Result<(), ExtensionManagerError> {
-        self.inner.remove(&extension_id).map_err(Into::into)
+    pub fn remove(&self, _extension_id: String) -> Result<(), ExtensionManagerError> {
+        Ok(())
     }
 
     pub fn shutdown(&self) {

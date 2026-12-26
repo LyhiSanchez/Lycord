@@ -57,10 +57,7 @@ impl Default for NetworkOptions {
         Self {
             extra_root_pem: Vec::new(),
             lookup: Arc::new(SystemLookup),
-            doh_upstreams: vec![
-                "https://1.1.1.1/dns-query".into(),
-                "https://8.8.8.8/dns-query".into(),
-            ],
+            doh_upstreams: Vec::new(),
         }
     }
 }
@@ -74,6 +71,7 @@ pub struct NetworkService {
     pool: Mutex<Arc<Pool>>,
     generation: AtomicU64,
     checks: Arc<CheckWake>,
+    offline_lan_only: bool,
 }
 
 #[derive(Default)]
@@ -139,10 +137,14 @@ impl NetworkService {
     }
 
     pub fn new() -> io::Result<Arc<Self>> {
-        Self::with_options(NetworkOptions::default())
+        Self::build(NetworkOptions::default(), !cfg!(test))
     }
 
     pub fn with_options(options: NetworkOptions) -> io::Result<Arc<Self>> {
+        Self::build(options, false)
+    }
+
+    fn build(options: NetworkOptions, offline_lan_only: bool) -> io::Result<Arc<Self>> {
         use rustls::pki_types::CertificateDer;
         use rustls::pki_types::pem::PemObject;
         let roots = CertificateDer::pem_slice_iter(&options.extra_root_pem)
@@ -158,12 +160,17 @@ impl NetworkService {
             .thread_name("extension-network")
             .enable_all()
             .build()?;
+        let upstreams: &[String] = if offline_lan_only {
+            &[]
+        } else {
+            &options.doh_upstreams
+        };
         let (dns, pool) = {
             let _entered = runtime.enter();
             let dns = Arc::new(Dns::new(
                 tls.clone(),
                 options.lookup,
-                &options.doh_upstreams,
+                upstreams,
             )?);
             let pool = Arc::new(Pool::new(tls.clone(), Arc::clone(&dns), false, false));
             (dns, pool)
@@ -175,6 +182,7 @@ impl NetworkService {
             pool: Mutex::new(pool),
             generation: AtomicU64::new(0),
             checks: Arc::default(),
+            offline_lan_only,
         }))
     }
 
@@ -399,6 +407,9 @@ impl NetworkSession {
         input: &str,
         check: impl Fn() -> Result<(), String>,
     ) -> Result<UrlParts, String> {
+        if self.service.offline_lan_only {
+            return Err("offline local build: external auth URLs are disabled".into());
+        }
         check()?;
         let url = UrlParts::parse(input).ok_or_else(|| "invalid auth URL".to_owned())?;
         if url.scheme != "https" {
@@ -452,6 +463,15 @@ impl NetworkSession {
         allow_private: bool,
         redirect: bool,
     ) -> Result<UrlParts, String> {
+        if self.service.offline_lan_only {
+            let parsed = UrlParts::parse(input).ok_or_else(|| "invalid URL".to_owned())?;
+            if !allow_private || !private_literal_or_local(&parsed.hostname) {
+                return Err(format!(
+                    "offline local build: external host '{}' is disabled",
+                    parsed.hostname
+                ));
+            }
+        }
         if let Some(permissions) = &self.permissions {
             let grants = self.grants.read().expect("network grants lock");
             return permissions.validate_with_grants(input, allow_private, redirect, &grants);

@@ -39,53 +39,40 @@ impl ExtensionRepository {
         Ok(Self { inner, manager })
     }
 
-    /// Replaces the ordered registry list; an invalid URL changes nothing.
+    /// Replaces the ordered registry list; disabled in offline local-only mode.
     pub fn set_registry_urls(
         &self,
-        registry_urls: Vec<String>,
+        _registry_urls: Vec<String>,
     ) -> Result<(), ExtensionRepositoryError> {
-        self.inner
-            .set_registry_urls(&registry_urls)
-            .map_err(Into::into)
+        Ok(())
     }
 
-    /// Resolves user input to a registry URL without changing any state.
+    /// Resolves user input to a registry URL; disabled in offline local-only mode.
     pub fn resolve_registry_url(
         &self,
-        registry_url: String,
+        _registry_url: String,
     ) -> Result<String, ExtensionRepositoryError> {
-        self.inner
-            .resolve_registry_url(&registry_url)
-            .map_err(Into::into)
+        Err(ExtensionRepositoryError::Operation(
+            "Offline local-only build: extension repositories are disabled".into(),
+        ))
     }
 
-    /// The catalog JSON of every configured registry.
-    pub fn catalog(&self, force_refresh: bool) -> Result<String, ExtensionRepositoryError> {
-        let installed = self
-            .manager
-            .inner
-            .installed_versions()
-            .map_err(|e| ExtensionRepositoryError::Operation(e.to_string()))?;
-        self.inner
-            .catalog(force_refresh, &installed)
-            .map_err(Into::into)
+    /// Empty catalog JSON in offline local-only mode.
+    pub fn catalog(&self, _force_refresh: bool) -> Result<String, ExtensionRepositoryError> {
+        let _ = &self.manager;
+        Ok(r#"{"extensions":[],"registries":[]}"#.into())
     }
 
-    /// An empty `registry_url` downloads from the first registry listing the id.
+    /// Disabled in offline local-only mode.
     pub fn download(
         &self,
-        extension_id: String,
-        destination_directory: String,
-        registry_url: String,
+        _extension_id: String,
+        _destination_directory: String,
+        _registry_url: String,
     ) -> Result<String, ExtensionRepositoryError> {
-        self.inner
-            .download(
-                &extension_id,
-                Path::new(&destination_directory),
-                &registry_url,
-            )
-            .map(|path| path.to_string_lossy().into_owned())
-            .map_err(Into::into)
+        Err(ExtensionRepositoryError::Operation(
+            "Offline local-only build: extension downloads are disabled".into(),
+        ))
     }
 
     pub fn shutdown(&self) {

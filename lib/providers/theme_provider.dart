@@ -107,6 +107,7 @@ ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
       prefs.getDouble(kLyricsTextScaleKey),
     ),
     lyricsBlur: normalizeLyricsBlur(prefs.getDouble(kLyricsBlurKey)),
+    lyricsGlow: normalizeLyricsGlow(prefs.getDouble(kLyricsGlowKey)),
     lyricsOffsetMs: normalizeLyricsOffsetMs(prefs.getInt(kLyricsOffsetKey)),
     mornyeGlassClarity: normalizeMornyeGlassClarity(
       prefs.getDouble(kMornyeGlassClarityKey),
@@ -219,6 +220,9 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
       }
       if (previous == null || previous.lyricsBlur != snapshot.lyricsBlur) {
         writes.add(prefs.setDouble(kLyricsBlurKey, snapshot.lyricsBlur));
+      }
+      if (previous == null || previous.lyricsGlow != snapshot.lyricsGlow) {
+        writes.add(prefs.setDouble(kLyricsGlowKey, snapshot.lyricsGlow));
       }
       if (previous == null ||
           previous.lyricsOffsetMs != snapshot.lyricsOffsetMs) {
@@ -352,6 +356,11 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
 
   Future<void> setLyricsBlur(double value, {bool persist = true}) async {
     _editState((current) => current.copyWith(lyricsBlur: value));
+    if (persist) await _saveToStorage();
+  }
+
+  Future<void> setLyricsGlow(double value, {bool persist = true}) async {
+    _editState((current) => current.copyWith(lyricsGlow: value));
     if (persist) await _saveToStorage();
   }
 

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,7 +37,6 @@ const searchMovedHintOwedKey = 'search_moved_hint_owed';
 
 /// Marked the removed rebrand tour as seen.
 const _retiredUpgradeIntroSeenKey = 'upgrade_intro_mornye_seen';
-const _legacyDefaultLyricsProviders = ['apple_music', 'lrclib'];
 const _spotifyClientSecretKey = 'spotify_client_secret';
 const _retiredSpotifyCleanupDoneKey = 'retired_spotify_secret_cleanup_v1';
 const _retiredBuiltInProviderIds = {'deezer', 'qobuz', 'tidal', 'youtube'};
@@ -78,7 +76,13 @@ AppSettings _normalizeLoadedSettings(AppSettings loaded) {
             p.windows.isAbsolute(loaded.downloadDirectory)
         ? p.windows.normalize(loaded.downloadDirectory)
         : loaded.downloadDirectory,
-    useExtensionProviders: true,
+    useExtensionProviders: false,
+    showExtensionStore: false,
+    autoUpdateExtensions: false,
+    showRadioTab: false,
+    checkForUpdates: false,
+    homeRecommendations: false,
+    podcastAutoRefresh: false,
     downloadFallbackExtensionIds: sanitizedDownloadFallbackExtensionIds,
     clearDownloadFallbackExtensionIds:
         loaded.downloadFallbackExtensionIds != null &&
@@ -154,10 +158,10 @@ AppSettings resetInstallationBoundSettings(AppSettings settings) {
     autoBackupFolderBookmark: '',
     isFirstLaunch: true,
     useAllFilesAccess: false,
-    localLibraryEnabled: false,
+    localLibraryEnabled: true,
     localLibraryPath: '',
     localLibraryBookmark: '',
-    localLibraryAutoScan: 'off',
+    localLibraryAutoScan: 'on_open',
     hasCompletedTutorial: false,
   );
 }
@@ -371,10 +375,15 @@ class SettingsNotifier extends Notifier<AppSettings> {
         );
       }
       state = state.copyWith(lastSeenVersion: AppInfo.version);
-      // Migration 7/11: retired built-in services are now reconciled after
-      // extensions load so manifest-declared replacements can adopt old prefs.
-      if (!state.useExtensionProviders) {
-        state = state.copyWith(useExtensionProviders: true);
+      // Offline build: keep extension providers and online radio disabled.
+      if (state.useExtensionProviders || state.showRadioTab) {
+        state = state.copyWith(
+          useExtensionProviders: false,
+          showRadioTab: false,
+          showExtensionStore: false,
+          autoUpdateExtensions: false,
+          checkForUpdates: false,
+        );
       }
       // Migration 12: Library badges return to bit depth ("24-bit") by
       // default; the bitrate default was persisted for every existing user.
@@ -385,49 +394,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
           libraryQualityLabelMode: AppSettings.libraryQualityLabelBitDepthOnly,
         );
       }
-      // Migration 13: Zarz-LRC left Apple Music's Paxsenix
-      // fallback chain. Untouched defaults move to the new defaults; a custom
-      // order keeps the former fallback right after Apple Music.
-      if (lastMigration < 13) {
-        final providers = state.lyricsProviders;
-        if (listEquals(providers, _legacyDefaultLyricsProviders)) {
-          state = state.copyWith(
-            lyricsProviders: const AppSettings().lyricsProviders,
-          );
-        } else if (providers.contains('apple_music') &&
-            !providers.contains('mornye_lyrics')) {
-          state = state.copyWith(
-            lyricsProviders: [
-              for (final provider in providers) ...[
-                provider,
-                if (provider == 'apple_music') 'mornye_lyrics',
-              ],
-            ],
-          );
-        }
-      }
-      // Migration 14 persists the legacy lyrics provider alias normalized by
-      // AppSettings.fromJson without changing the user's provider order.
       // Migration 15: the rebrand tour is gone, and so is its flag.
       if (lastMigration < 15) {
         await prefs.remove(_retiredUpgradeIntroSeenKey);
-      }
-      // Migration 16: Search left Home for its own tab. An install that ran
-      // an earlier build is owed one pointer to it; a new install is not.
-      if (lastMigration > 0 && lastMigration < 16 && !state.isFirstLaunch) {
-        await prefs.setBool(searchMovedHintOwedKey, true);
-      }
-      // Migration 17: Off used to mean "show my own Home, not the feed".
-      // Home is always that now, so the old choice no longer empties Search.
-      if (lastMigration > 0 &&
-          lastMigration < 17 &&
-          state.homeFeedProvider == AppSettings.homeFeedProviderOff) {
-        state = state.copyWith(clearHomeFeedProvider: true);
-      }
-      // Migration 18: Radio is in the bar by default. Off was the default
-      // and was stored for every install, so it is turned on once.
-      if (lastMigration > 0 && lastMigration < 18 && !state.showRadioTab) {
-        state = state.copyWith(showRadioTab: true);
       }
       await prefs.setInt(_migrationVersionKey, _currentMigrationVersion);
       await _saveSettings();
@@ -1510,6 +1479,17 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setPlayerLyricSnippetTranslation(bool visible) =>
       _commit(state.copyWith(playerLyricSnippetTranslation: visible));
+
+  void setReplayBrandLabel(String label) {
+    final trimmed = label.trim();
+    _commit(
+      state.copyWith(
+        replayBrandLabel: trimmed.isEmpty
+            ? AppSettings.defaultReplayBrandLabel
+            : trimmed,
+      ),
+    );
+  }
 }
 
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(

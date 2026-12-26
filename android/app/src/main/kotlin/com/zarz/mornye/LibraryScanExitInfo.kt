@@ -35,13 +35,25 @@ internal object LibraryScanExitInfo {
         else -> "Unknown ($importance)"
     }
 
+    fun isBenignExit(reason: Int, status: Int, description: String?): Boolean {
+        if (AppCrashReporter.isBenignExitDescription(description)) return true
+        if (reason == ApplicationExitInfo.REASON_OTHER && status == 0) return true
+        return reason == ApplicationExitInfo.REASON_USER_REQUESTED ||
+            reason == ApplicationExitInfo.REASON_USER_STOPPED ||
+            reason == ApplicationExitInfo.REASON_EXIT_SELF
+    }
+
     fun read(context: Context, startedAfter: Long): Map<String, Any>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || startedAfter <= 0L) return null
         val manager = context.getSystemService(ActivityManager::class.java)
-        // Android returns newest first. Ignore unrelated package processes and
-        // exits older than this scan, rather than blaming an earlier crash.
+        // Android returns newest first. Ignore unrelated package processes,
+        // benign user/OEM task removals (e.g. Xiaomi SwipeUpClean), and exits
+        // older than this scan, rather than blaming an earlier crash.
         val exit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 16)
-            .firstOrNull { matches(it.processName, it.timestamp, context.packageName, startedAfter) }
+            .firstOrNull {
+                matches(it.processName, it.timestamp, context.packageName, startedAfter) &&
+                    !isBenignExit(it.reason, it.status, it.description)
+            }
             ?: return null
         return mapOf(
             "reason" to reasonLabel(exit.reason),

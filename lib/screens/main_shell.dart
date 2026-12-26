@@ -13,14 +13,9 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/saf_migration_prompt_store.dart';
 import 'package:mornye/providers/app_backup_provider.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_auto_update_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/network_upload_provider.dart';
-import 'package:mornye/providers/media_kinds_wiring.dart' show podcastFeedLink;
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/playback_notification_provider.dart';
 import 'package:mornye/providers/repo_provider.dart';
@@ -32,7 +27,6 @@ import 'package:mornye/screens/home_tab.dart';
 import 'package:mornye/screens/library_directory_screen.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
-import 'package:mornye/screens/repo_tab.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/settings/profile_settings_page.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
@@ -45,13 +39,9 @@ import 'package:mornye/services/desktop_icon_progress.dart';
 import 'package:mornye/services/discord_presence_service.dart';
 import 'package:mornye/services/app_actions.dart';
 import 'package:mornye/services/notification_service.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/services/update_checker.dart';
-import 'package:mornye/widgets/app_announcement_dialog.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/download_queue_feedback.dart';
 import 'package:mornye/widgets/open_audio_button.dart';
-import 'package:mornye/widgets/update_dialog.dart';
 import 'package:mornye/widgets/nav_destination_icons.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/mini_player.dart';
@@ -59,8 +49,6 @@ import 'package:mornye/widgets/player_underlay.dart';
 import 'package:mornye/widgets/tv_shell.dart';
 import 'package:mornye/widgets/lazy_tab_view.dart';
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/screens/radio_tab.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/expressive_navigation_bar.dart';
 import 'package:mornye/widgets/holiday_snow.dart';
 import 'package:mornye/widgets/mornye_bottom_bar.dart';
@@ -74,7 +62,6 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
-import 'package:mornye/widgets/search_moved_hint.dart';
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
 import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
@@ -85,7 +72,6 @@ import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/saf_download_tree.dart';
-import 'package:mornye/utils/user_facing_error.dart' show isRateLimitMessage;
 
 part 'main_shell_startup_prompts.dart';
 
@@ -153,8 +139,6 @@ class _MainShellState extends ConsumerState<MainShell>
     begin: MaterialTabTransition.enterScale,
     end: 1,
   ).animate(_tabJumpScaleCurve);
-  bool _hasCheckedUpdate = false;
-  bool _hasCheckedAppAnnouncement = false;
   bool _initialSafRepairComplete = false;
   bool _safRepairDialogVisible = false;
   bool _usbVolumeWarningShown = false;
@@ -167,6 +151,8 @@ class _MainShellState extends ConsumerState<MainShell>
       ShellNavigationService.homeTabNavigatorKey;
   final GlobalKey<NavigatorState> _libraryTabNavigatorKey =
       ShellNavigationService.libraryTabNavigatorKey;
+  final GlobalKey<NavigatorState> _playlistsTabNavigatorKey =
+      ShellNavigationService.playlistsTabNavigatorKey;
   final GlobalKey<NavigatorState> _repoTabNavigatorKey =
       ShellNavigationService.repoTabNavigatorKey;
   final GlobalKey<NavigatorState> _searchTabNavigatorKey =
@@ -179,8 +165,7 @@ class _MainShellState extends ConsumerState<MainShell>
 
   late final _PreviewStopNavigatorObserver _homePreviewStopObserver;
   late final _PreviewStopNavigatorObserver _libraryPreviewStopObserver;
-  late final _PreviewStopNavigatorObserver _repoPreviewStopObserver;
-  late final _PreviewStopNavigatorObserver _searchPreviewStopObserver;
+  late final _PreviewStopNavigatorObserver _playlistsPreviewStopObserver;
 
   /// Desktop: whether Library shows its root page, so the Mornye sidebar
   /// returns to the Library root's link and the Material rail to Library.
@@ -357,17 +342,17 @@ class _MainShellState extends ConsumerState<MainShell>
 
     _homePreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
     _libraryPreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
-    _repoPreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
-    _searchPreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
+    _playlistsPreviewStopObserver = _PreviewStopNavigatorObserver(onNavigate);
     final settings = ref.read(settingsProvider);
     final tabs = _tabOrder(settings);
     final startupTab = switch (settings.effectiveStartupTab) {
       StartupTab.home => ShellTab.home,
-      StartupTab.search => ShellTab.search,
       StartupTab.library => ShellTab.library,
-      StartupTab.radio => ShellTab.radio,
+      StartupTab.playlists => ShellTab.playlists,
+      StartupTab.search || StartupTab.radio => ShellTab.home,
     };
-    _selection = ValueNotifier(tabs.indexOf(startupTab));
+    final initialIndex = tabs.indexOf(startupTab);
+    _selection = ValueNotifier(initialIndex < 0 ? 0 : initialIndex);
     _pageController = PageController(initialPage: _currentIndex);
     _tabJumpTransitionController = AnimationController(
       // Building a destination for the first time can take several frames.
@@ -401,23 +386,7 @@ class _MainShellState extends ConsumerState<MainShell>
       );
       _initialSafRepairComplete = true;
       if (!mounted) return;
-      unawaited(_pointAtMovedSearch());
       unawaited(_restorePlayback());
-      // Off the startup path: waits for extensions, then fills the Store
-      // badge and installs updates without the Store tab being opened.
-      unawaited(
-        ref.read(extensionAutoUpdateProvider.notifier).checkAfterStartup(),
-      );
-      if (ref.read(settingsProvider).usesBuiltInPlayer) {
-        unawaited(() async {
-          // Feeds wait behind the extensions, and refresh without them too.
-          try {
-            await ref.read(extensionProvider.notifier).ensureInitialized();
-          } catch (_) {}
-          if (!mounted) return;
-          await ref.read(podcastRefresherProvider).checkAfterStartup();
-        }());
-      }
       unawaited(_autoBackupAfterStartup());
       // Library menus are built synchronously and offer an upload only once
       // the writable connections are known.
@@ -425,22 +394,9 @@ class _MainShellState extends ConsumerState<MainShell>
       _setupShareListener();
       await _checkSafMigration();
       if (!mounted) return;
-      final updateDialogShown = await _checkForUpdates();
-      if (!updateDialogShown) {
-        await _checkAppAnnouncement();
-      }
+      await _checkForUpdates();
+      await _checkAppAnnouncement();
     });
-  }
-
-  /// Shows the pointer to the Search tab over Home when it is owed. The
-  /// migration that notes it runs with the settings load.
-  Future<void> _pointAtMovedSearch() async {
-    try {
-      await ref.read(settingsProvider.notifier).ensureLoaded();
-      if (mounted && _currentIndex == 0) await SearchMovedHint.showIfOwed();
-    } on Object catch (error) {
-      _log.w('Could not show the Search hint: $error');
-    }
   }
 
   /// Restores the last session, then its song's cover from the file once
@@ -492,10 +448,6 @@ class _MainShellState extends ConsumerState<MainShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _initialSafRepairComplete) {
       unawaited(_repairSafAccessIfNeeded());
-      unawaited(ref.read(extensionAutoUpdateProvider.notifier).checkOnResume());
-      if (ref.read(settingsProvider).usesBuiltInPlayer) {
-        unawaited(ref.read(podcastRefresherProvider).checkOnResume());
-      }
       unawaited(ref.read(autoBackupRunnerProvider).check());
     } else if (state == AppLifecycleState.paused) {
       unawaited(
@@ -532,7 +484,7 @@ class _MainShellState extends ConsumerState<MainShell>
     );
   }
 
-  /// Text shared without a link is most likely a title, so search for it.
+  /// Text shared without a link opens the local Library.
   void _searchSharedText(String text) {
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -549,80 +501,7 @@ class _MainShellState extends ConsumerState<MainShell>
 
   Future<void> _handleSharedUrl(String url) async {
     if (!mounted) return;
-
-    // A podcast feed opens its show before any extension reads the link:
-    // in Radio, or on the open tab while Radio is off.
-    final feedUrl = ref.read(settingsProvider).usesBuiltInPlayer
-        ? podcastFeedLink(url)
-        : null;
-    if (feedUrl != null) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      radioTabPage.value = RadioTabPage.podcasts;
-      _onShellTabRequested(ShellTab.radio);
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      final radio = ShellNavigationService.radioTabNavigatorKey.currentState;
-      radio?.popUntil((route) => route.isFirst);
-      final navigator =
-          radio ??
-          ShellNavigationService.activeTabNavigator() ??
-          Navigator.of(context);
-      unawaited(
-        navigator.push(
-          SteadyPageRoute<void>(
-            builder: (_) => PodcastShowScreen(feedUrl: feedUrl),
-          ),
-        ),
-      );
-      return;
-    }
-
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    _onShellTabRequested(ShellTab.search);
-    _searchTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
-    // Mount the lazy Search page before the metadata listener handles the link.
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    ref.read(settingsProvider.notifier).setHasSearchedBefore();
-    if (mounted) {
-      final linkClient = ref.read(linkPhoneClientProvider);
-      showAppSnackBar(
-        context,
-        content: Text(context.l10n.loadingSharedLink),
-        // A paired desktop can take the link instead.
-        action: linkClient == null || !linkTakesSharedUrls(linkClient)
-            ? null
-            : SnackBarAction(
-                label: context.l10n.linkSendToDesktop(
-                  linkDesktopName(linkClient),
-                ),
-                onPressed: () => showLinkSharedUrlSheet(context, ref, url),
-              ),
-      );
-    }
-    await ref.read(trackProvider.notifier).fetchFromUrl(url);
-    final trackState = ref.read(trackProvider);
-    if (trackState.error != null && mounted) {
-      final l10n = context.l10n;
-      final errorMsg = trackState.error!;
-      final isRateLimit = isRateLimitMessage(errorMsg);
-      final displayMessage = errorMsg == 'url_not_recognized'
-          ? l10n.errorUrlNotRecognizedMessage
-          : isRateLimit
-          ? l10n.errorRateLimitedMessage
-          : l10n.errorUrlFetchFailed;
-      showAppSnackBar(
-        context,
-        content: Text(displayMessage),
-        // Retrying an unrecognized URL is deterministic; skip the action.
-        action: errorMsg == 'url_not_recognized'
-            ? null
-            : SnackBarAction(
-                label: l10n.dialogRetry,
-                onPressed: () => _handleSharedUrl(url),
-              ),
-      );
-    }
+    _log.i('Offline build ignoring external shared URL: $url');
   }
 
   @override
@@ -653,23 +532,21 @@ class _MainShellState extends ConsumerState<MainShell>
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  /// Tapping Search again returns to its opening page: the field is emptied
-  /// and the feed shows instead of results or recent searches.
   void _resetSearchToMain() {
     ref.read(previewPlayerProvider.notifier).stop();
     _searchTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
-    // Unfocus BEFORE clear so _onTrackStateChanged can properly
-    // clear _urlController (it checks !_searchFocusNode.hasFocus)
     FocusManager.instance.primaryFocus?.unfocus();
     ref.read(trackProvider.notifier).clear();
   }
 
-  /// The Mornye bar's search button opens Search on its feed; pressed there,
-  /// or with no feed to open on, it goes to the field.
-  void _openSearchFromBar() {
-    final index = _indexOf(ShellTab.search)!;
-    if (_currentIndex == index || ref.read(homeFeedExtensionProvider) == null) {
-      ShellNavigationService.requestSearch();
+  /// The Mornye bar's right circular button opens Playlists directly (or pops
+  /// to the Playlists root if already active).
+  void _openPlaylistsFromBar() {
+    final index = _indexOf(ShellTab.playlists);
+    if (index == null) return;
+    if (_currentIndex == index) {
+      _playlistsTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+      _mornyeChrome.expand();
     } else {
       _onNavTap(index);
     }
@@ -1013,8 +890,17 @@ class _MainShellState extends ConsumerState<MainShell>
                 ? CupertinoIcons.square_stack_fill
                 : Icons.library_music,
             label: l10n.navLibrary,
-            // Mornye shows the queue on its Downloads link instead.
             watchCount: mornye ? null : _watchQueuedCount,
+          ),
+          ShellTab.playlists => DesktopDestination(
+            tab: tab,
+            icon: mornye
+                ? CupertinoIcons.music_note_list
+                : Icons.queue_music_outlined,
+            selectedIcon: mornye
+                ? CupertinoIcons.music_note_list
+                : Icons.queue_music_rounded,
+            label: l10n.searchPlaylists,
           ),
           ShellTab.radio => DesktopDestination(
             tab: tab,
@@ -1214,6 +1100,7 @@ class _MainShellState extends ConsumerState<MainShell>
   NavigatorState? _navigatorForTab(int index) => switch (_tabAt(index)) {
     ShellTab.home => _homeTabNavigatorKey.currentState,
     ShellTab.library => _libraryTabNavigatorKey.currentState,
+    ShellTab.playlists => _playlistsTabNavigatorKey.currentState,
     ShellTab.radio => ShellNavigationService.radioTabNavigatorKey.currentState,
     ShellTab.repository => _repoTabNavigatorKey.currentState,
     ShellTab.search => _searchTabNavigatorKey.currentState,
@@ -1249,31 +1136,18 @@ class _MainShellState extends ConsumerState<MainShell>
       settingsProvider.select((s) => s.listeningStatisticsEnabled),
       (_, enabled) => listeningRecorder.setEnabled(enabled),
     );
-    ref.listen(extensionAutoUpdateProvider, (_, notice) {
-      if (notice == null) return;
-      showAppSnackBar(
-        context,
-        content: Text(context.l10n.extensionsAutoUpdatedCount(notice.count)),
-      );
-    });
-    final showStore = ref.watch(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
-    final showRadio = ref.watch(
-      settingsProvider.select((s) => s.showsRadioTab),
-    );
     final heroAnimationsEnabled = ref.watch(
       settingsProvider.select((s) => s.heroAnimationsEnabled),
     );
     _phoneLayout = _readPhoneLayout();
     final settingsTab = shellSettingsIsTab(
       mornye: context.isMornye,
-      showRadio: showRadio,
+      showRadio: false,
       phone: _phoneLayout,
     );
     final order = shellTabOrder(
-      showRadio: showRadio,
-      showStore: showStore,
+      showRadio: false,
+      showStore: false,
       settingsTab: settingsTab,
     );
     _followTabOrder(order);
@@ -1305,27 +1179,12 @@ class _MainShellState extends ConsumerState<MainShell>
           child: const _LibraryTabRoot(),
         ),
       ),
-      if (showRadio)
-        _TabNavigator(
-          key: const ValueKey('tab-radio'),
-          navigatorKey: ShellNavigationService.radioTabNavigatorKey,
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const RadioTab(),
-        ),
-      if (showStore)
-        _TabNavigator(
-          key: const ValueKey('tab-repo'),
-          navigatorKey: _repoTabNavigatorKey,
-          observers: [_repoPreviewStopObserver],
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const RepoTab(),
-        ),
       _TabNavigator(
-        key: const ValueKey('tab-search'),
-        navigatorKey: _searchTabNavigatorKey,
-        observers: [_searchPreviewStopObserver],
+        key: const ValueKey('tab-playlists'),
+        navigatorKey: _playlistsTabNavigatorKey,
+        observers: [_playlistsPreviewStopObserver],
         heroAnimationsEnabled: heroAnimationsEnabled,
-        child: const HomeTab(mode: HomeTabMode.search),
+        child: const Scaffold(body: QueueTab(librarySection: 'playlists')),
       ),
       // Phones and tablets open Settings as a page instead. The TV keeps
       // its categories over the whole screen.
@@ -1388,7 +1247,7 @@ class _MainShellState extends ConsumerState<MainShell>
                 cacheLeaving: cacheLeaving,
                 preloadKeys: isAndroidTv
                     ? const {}
-                    : {const ValueKey('tab-search')},
+                    : {const ValueKey('tab-playlists')},
                 // A phone cross-fades its tabs as the platform's music app
                 // does, briefly, so the glass bar's backdrop settles soon.
                 fade: context.isMornye && !isDesktopPlatform && !isAndroidTv
@@ -1579,6 +1438,17 @@ class _MainShellState extends ConsumerState<MainShell>
             ),
             label: l10n.navLibrary,
           ),
+          ShellTab.playlists => NavigationDestination(
+            icon: AppIcon(
+              mornye
+                  ? CupertinoIcons.music_note_list
+                  : Icons.queue_music_outlined,
+            ),
+            selectedIcon: BouncingIcon(
+              child: const AppIcon(Icons.queue_music_rounded),
+            ),
+            label: l10n.searchPlaylists,
+          ),
           ShellTab.radio => NavigationDestination(
             icon: AppIcon(
               mornye
@@ -1606,23 +1476,11 @@ class _MainShellState extends ConsumerState<MainShell>
             ),
             label: l10n.navStore,
           ),
-          ShellTab.search =>
-            mornye
-                ? NavigationDestination(
-                    icon: const Icon(CupertinoIcons.search),
-                    label: l10n.mornyeSearch,
-                  )
-                : NavigationDestination(
-                    // Home's search field moved here; people who had it are
-                    // shown once.
-                    icon: const SearchMovedHintAnchor(
-                      child: AppIcon(Icons.search),
-                    ),
-                    selectedIcon: BouncingIcon(
-                      child: const AppIcon(Icons.search),
-                    ),
-                    label: l10n.mornyeSearch,
-                  ),
+          ShellTab.search => NavigationDestination(
+            icon: AppIcon(mornye ? CupertinoIcons.search : Icons.search),
+            selectedIcon: BouncingIcon(child: const AppIcon(Icons.search)),
+            label: l10n.mornyeSearch,
+          ),
           // TV and Material tablets list Settings here; phones open it from
           // Home's profile button.
           ShellTab.settings =>
@@ -1780,7 +1638,7 @@ class _MainShellState extends ConsumerState<MainShell>
               ),
               child: SafeArea(
                 top: false,
-                minimum: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 // iPadOS-style chrome: one compact, centered pill rather
                 // than a bar spread across a landscape tablet.
                 child: Center(
@@ -1806,7 +1664,7 @@ class _MainShellState extends ConsumerState<MainShell>
                                 selectedIndex: _currentIndex.clamp(0, maxIndex),
                                 onSelected: _onNavTap,
                                 onHome: () => _onNavTap(0),
-                                onSearch: _openSearchFromBar,
+                                onSearch: _openPlaylistsFromBar,
                                 blurEnabled: mornyeBlurEnabled,
                               ),
                             ),

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -356,8 +355,6 @@ class DonateMethod {
 
 class AppRemoteConfigService {
   static const _cachedConfigJsonKey = 'app_remote_config_cached_json';
-  static const _cachedConfigFetchedAtKey =
-      'app_remote_config_cached_fetched_at';
   static const _dismissedAnnouncementIdsKey =
       'app_remote_config_dismissed_announcement_ids';
 
@@ -380,77 +377,13 @@ class AppRemoteConfigService {
   }
 
   Future<RemoteConfigSnapshot?> fetchConfigSnapshot({String? locale}) async {
-    // A default client belongs to this request; an injected client belongs to
-    // its caller. Cached config and dismissal helpers need no HTTP resources.
-    final client = _client ?? http.Client();
-    try {
-      final uri = Uri.parse(endpoint).replace(
-        queryParameters: {
-          'platform': Platform.isAndroid ? 'android' : Platform.operatingSystem,
-          'version': AppInfo.version,
-          'build': AppInfo.buildNumber,
-          if (locale != null && locale.isNotEmpty) 'locale': locale,
-        },
-      );
-
-      final response = await client
-          .get(
-            uri,
-            headers: {
-              'Accept': 'application/json',
-              'User-Agent': '${AppInfo.appName}/${AppInfo.version}',
-            },
-          )
-          .timeout(const Duration(seconds: 8));
-
-      if (response.statusCode != 200) {
-        _log.w('Remote config API returned ${response.statusCode}');
-        return null;
-      }
-
-      final snapshot = _parseSnapshot(response.body);
-      if (snapshot == null) return null;
-
-      final prefs = await SharedPreferences.getInstance();
-      final cachedJson = prefs.getString(_cachedConfigJsonKey);
-      if (cachedJson != snapshot.rawJson) {
-        await prefs.setString(_cachedConfigJsonKey, snapshot.rawJson);
-        await prefs.setString(
-          _cachedConfigFetchedAtKey,
-          DateTime.now().toIso8601String(),
-        );
-        return RemoteConfigSnapshot(
-          config: snapshot.config,
-          rawJson: snapshot.rawJson,
-          changed: true,
-        );
-      }
-
-      return snapshot;
-    } catch (e) {
-      _log.w('Remote config fetch failed: $e');
-      return null;
-    } finally {
-      if (_client == null) client.close();
-    }
+    final _ = (_client, locale);
+    return null;
   }
 
   Future<RemoteAnnouncement?> fetchActiveAnnouncement({String? locale}) async {
-    final snapshot =
-        await fetchConfigSnapshot(locale: locale) ?? await readCachedConfig();
-    final announcement = snapshot?.config.announcement;
-    if (announcement == null || !announcement.isActive()) {
-      return null;
-    }
-
-    final prefs = await SharedPreferences.getInstance();
-    final dismissedIds =
-        prefs.getStringList(_dismissedAnnouncementIdsKey) ?? const <String>[];
-    if (dismissedIds.contains(announcement.id)) {
-      return null;
-    }
-
-    return announcement;
+    final _ = locale;
+    return null;
   }
 
   Future<void> markAnnouncementDismissed(String id) async {

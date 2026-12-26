@@ -110,6 +110,17 @@ class ProfileSettingsPage extends ConsumerWidget {
                             page: const ListeningStatisticsScreen(),
                           ),
                         ),
+                        showDivider: true,
+                      ),
+                      SettingsItem(
+                        icon: Icons.auto_awesome_outlined,
+                        title: 'Replay 2026 Brand Label',
+                        subtitle: ref.watch(
+                          settingsProvider.select(
+                            (s) => s.effectiveReplayBrandLabel,
+                          ),
+                        ),
+                        onTap: () => _editReplayBrandLabel(context, ref),
                         showDivider: heard,
                       ),
                       if (heard)
@@ -133,6 +144,41 @@ class ProfileSettingsPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _editReplayBrandLabel(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(settingsProvider).effectiveReplayBrandLabel;
+    final controller = TextEditingController(text: current);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Replay 2026 Brand Label'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 32,
+          decoration: const InputDecoration(
+            hintText: 'Lycord',
+            helperText: 'Shown as "Your 2026 in <Brand>" (leave blank for Lycord)',
+          ),
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(context.l10n.dialogCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: Text(context.l10n.dialogSave),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result != null) {
+      ref.read(settingsProvider.notifier).setReplayBrandLabel(result);
+    }
   }
 
   List<Widget> _listening(

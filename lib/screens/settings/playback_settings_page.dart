@@ -1670,7 +1670,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
     ),
   );
 
-  /// The card and full screen choices, in that order.
+  /// The card, full screen, vinyl, and pulse choices.
   List<Widget> _coverStyleRows() => [
     for (final (style, icon, title, subtitle) in [
       (
@@ -1686,6 +1686,18 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
         _phone
             ? context.l10n.playerCoverStyleFullScreenHint
             : context.l10n.playerCoverStyleFullScreenDescription,
+      ),
+      (
+        'vinyl',
+        Icons.album_outlined,
+        'Vinyl',
+        'Rotating vinyl record with concentric grooves and center cover label',
+      ),
+      (
+        'pulse',
+        Icons.graphic_eq_rounded,
+        'Pulse',
+        'Breathing cover artwork with dynamic cover-palette halo rings',
       ),
     ])
       SettingsItem(
@@ -1711,7 +1723,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
     divisions: 10,
     saved: settings.playerCoverSize,
     // A full screen cover has no card to size.
-    enabled: coverStyle == 'default',
+    enabled: coverStyle != 'fullscreen',
     onCommitted: ref.read(settingsProvider.notifier).setPlayerCoverSize,
   );
 

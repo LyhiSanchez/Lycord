@@ -131,52 +131,12 @@ extension _MainShellStartupPrompts on _MainShellState {
   }
 
   Future<bool> _checkForUpdates() async {
-    if (_hasCheckedUpdate) return false;
     _hasCheckedUpdate = true;
-
-    final settings = ref.read(settingsProvider);
-
-    // The check runs even when the user disabled update prompts: versions
-    // that fall forceUpdateThreshold stable releases behind must update, and
-    // that enforcement cannot be opted out of.
-    final updateInfo = await UpdateChecker().checkForUpdate(
-      channel: settings.updateChannel,
-    );
-    if (updateInfo == null || !mounted) return false;
-
-    final forced =
-        updateInfo.releasesBehind >= UpdateChecker.forceUpdateThreshold;
-    if (!forced && !settings.checkForUpdates) return false;
-
-    showUpdateDialog(
-      context,
-      updateInfo: updateInfo,
-      forced: forced,
-      onDisableUpdates: () {
-        ref.read(settingsProvider.notifier).setCheckForUpdates(false);
-      },
-    );
-    return true;
+    return false;
   }
 
   Future<void> _checkAppAnnouncement() async {
-    if (_hasCheckedAppAnnouncement) return;
     _hasCheckedAppAnnouncement = true;
-
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final remoteConfigService = AppRemoteConfigService();
-    final announcement = await remoteConfigService.fetchActiveAnnouncement(
-      locale: locale,
-    );
-    if (announcement == null || !mounted) return;
-
-    showAppAnnouncementDialog(
-      context,
-      announcement: announcement,
-      onDismiss: () {
-        remoteConfigService.markAnnouncementDismissed(announcement.id);
-      },
-    );
   }
 
   static const _safMigrationPromptStore = SafMigrationPromptStore();

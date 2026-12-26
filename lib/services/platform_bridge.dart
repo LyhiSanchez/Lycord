@@ -253,7 +253,7 @@ class PlatformBridge {
   static bool get supportsCoreBackend =>
       Platform.isAndroid || Platform.isIOS || isDesktopPlatform;
 
-  static bool get supportsExtensionSystem => supportsCoreBackend;
+  static bool get supportsExtensionSystem => false;
 
   static Stream<T> _events<T>(StreamController<T> controller) {
     _ensureBackendEventHandler();
@@ -261,21 +261,20 @@ class PlatformBridge {
   }
 
   static Stream<ExtensionSessionGrantEvent> extensionSessionGrantEvents() =>
-      _events(_extensionSessionGrantEvents);
+      const Stream<ExtensionSessionGrantEvent>.empty();
 
   static Stream<void> libraryStorageEvents() => _events(_libraryStorageEvents);
 
   static Stream<void> verificationNotificationEvents() =>
-      _events(_verificationNotificationEvents);
+      const Stream<void>.empty();
 
   static Stream<void> setupFolderSelectionEvents() =>
       _events(_setupFolderSelectionEvents);
 
   static Stream<void> extensionAuthCallbackEvents() =>
-      _events(_extensionAuthCallbackEvents);
+      const Stream<void>.empty();
 
-  static Future<void> processPendingExtensionCallbacks() =>
-      _channel.invokeMethod<void>('processPendingExtensionCallbacks');
+  static Future<void> processPendingExtensionCallbacks() async {}
 
   /// Desktop only: hands a `mornye://` URL the OS delivered to the backend.
   /// Returns false when it is not an extension callback. The backend then

@@ -547,6 +547,7 @@ class _DesktopMenuBarState extends ConsumerState<_DesktopMenuBar> {
     String tabLabel(ShellTab tab) => switch (tab) {
       ShellTab.home => l10n.navHome,
       ShellTab.library => l10n.navLibrary,
+      ShellTab.playlists => l10n.searchPlaylists,
       ShellTab.radio => l10n.navRadio,
       ShellTab.repository => l10n.navStore,
       ShellTab.search => l10n.mornyeSearch,
