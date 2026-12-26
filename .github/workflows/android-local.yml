@@ -91,6 +91,8 @@ jobs:
         run: flutter test test/offline_local_player_test.dart
 
       - name: Build arm64-v8a release APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           flutter build apk --release --split-per-abi --target-platform android-arm64 --target lib/main.dart
 

@@ -15,7 +15,11 @@ mkdir -p "$work" "$java"
 fetch() {
     local url=$1 dest=$2 expected=$3
     if [[ ! -f "$dest" ]] || [[ "$(shasum -a 256 "$dest" | cut -d' ' -f1)" != "$expected" ]]; then
-        curl -fLsS --retry 3 "$url" -o "$dest.part"
+        local auth_args=()
+        if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+            auth_args=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+        fi
+        curl -fLsS --retry 8 --retry-delay 4 --retry-all-errors "${auth_args[@]}" "$url" -o "$dest.part"
         [[ "$(shasum -a 256 "$dest.part" | cut -d' ' -f1)" == "$expected" ]] || {
             echo "Checksum mismatch for $url" >&2
             exit 1
