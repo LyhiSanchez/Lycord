@@ -130,14 +130,9 @@ extension _MainShellStartupPrompts on _MainShellState {
     }
   }
 
-  Future<bool> _checkForUpdates() async {
-    _hasCheckedUpdate = true;
-    return false;
-  }
+  Future<bool> _checkForUpdates() async => false;
 
-  Future<void> _checkAppAnnouncement() async {
-    _hasCheckedAppAnnouncement = true;
-  }
+  Future<void> _checkAppAnnouncement() async {}
 
   static const _safMigrationPromptStore = SafMigrationPromptStore();
 
